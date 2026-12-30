@@ -1,5 +1,6 @@
 package app.tubehaus.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.animation.core.tween
@@ -85,14 +86,14 @@ fun SubsScreen(app: AppState) {
     val shown = picked.channels
     val tabs: @Composable () -> Unit = { GroupTabs(app, lib.groups, picked.group, picked.hideAll) }
     // typed words narrow the feed as you type (title or channel)
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     val words = query.lowercase().split(' ').filter { it.isNotBlank() }
     // a channel picked in the row of pictures: the feed is just its videos, as YouTube's Subscriptions does
-    var only by remember { mutableStateOf<String?>(null) }
+    var only by rememberSaveable { mutableStateOf<String?>(null) }
     // YouTube's chips over the feed: what kind, how new, watched or not
-    var kind by remember { mutableStateOf("All") }
+    var kind by rememberSaveable { mutableStateOf("All") }
     // only what came out between two days, either end open (Discord)
-    var dates by remember { mutableStateOf<Pair<Long?, Long?>?>(null) }
+    var dates by rememberSaveable { mutableStateOf<Pair<Long?, Long?>?>(null) }
     var pickDates by remember { mutableStateOf(false) }
     if (pickDates) DatesDialog(dates, { pickDates = false }) { dates = it }
     if (only != null && only !in lib.subs) only = null
@@ -768,8 +769,8 @@ fun LocalListScreen(app: AppState, key: String) {
     FillMissingTitles(app, key, items)
     var rename by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf(false) }
-    var sort by remember(key) { mutableStateOf(0) }
-    var query by remember(key) { mutableStateOf("") }
+    var sort by rememberSaveable(key) { mutableStateOf(0) }
+    var query by rememberSaveable(key) { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
     var clean by remember { mutableStateOf(false) }

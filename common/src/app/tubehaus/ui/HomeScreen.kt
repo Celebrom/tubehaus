@@ -95,6 +95,9 @@ internal suspend fun AppState.saveHomeSnap(items: List<Item>) {
 internal object HomeCache {
     val items = mutableStateListOf<Item>()
     var at = 0L
+    /** its row of Shorts, there at once on the way back, so the list under it doesn't move */
+    var shorts: List<Video> = emptyList()
+    var shortsAt = 0L
 }
 
 /** what the chips over the home feed (drawn with the top tabs, one row) ask the feed to do */
@@ -155,7 +158,8 @@ fun HomeScreen(app: AppState) {
             val last = app.readHomeSnap()
             if (HomeCache.items.isEmpty() && app.store.people.value.current == person) HomeCache.items.addAll(last)
         }
-        if (HomeCache.items.isEmpty() || Sys.nowMs() - HomeCache.at > 30 * 60_000) load(false)
+        // not on the way Back (from a long video): the list you were in stays
+        if (HomeCache.items.isEmpty() || HomeCache.at == 0L || app.lastMove != -1 && Sys.nowMs() - HomeCache.at > 30 * 60_000) load(false)
     }
     // the chip already chosen, tapped again, brings a fresh feed (as does the refresh at the end)
     HomeCtl.fresh = { app.rec.clearCache(); scope.launch { load(false) }; Unit }
@@ -238,7 +242,7 @@ fun importProfile(app: AppState, text: String): String? =
 fun clearHome() = HomeCache.items.clear()
 
 /** nothing of it is left, as when the app just opened (another person uses it now) */
-internal fun forgetHome() { HomeCache.items.clear(); HomeCache.at = 0L }
+internal fun forgetHome() { HomeCache.items.clear(); HomeCache.at = 0L; HomeCache.shorts = emptyList(); HomeCache.shortsAt = 0L }
 
 /**
  * Taste profiles (rec/Profiles): a chip with the one in use, the others and a new one in its menu.

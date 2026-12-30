@@ -288,9 +288,10 @@ private fun <T> MoreAtEnd(state: LazyListState, pager: Pager<T>) {
 /** The Home tab: the featured video, then the channel's rows ("Videos", "Popular", its playlists...). */
 @Composable
 private fun ChannelHome(app: AppState, id: String, tab: String?, load: suspend () -> ChannelPage, header: @Composable () -> Unit, openTab: (String) -> Unit) {
-    var page by remember { mutableStateOf<ChannelPage?>(null) }
+    val pageKey = Triple(id, "homepage:$tab", "")
+    var page by remember { mutableStateOf(app.keptPages[pageKey] as? ChannelPage) }
     val scope = rememberQuietScope()
-    val pager = rememberPager(id to "home:$tab", { load().also { page = it }.shelves }, { YouTube.shelvesMore(it, id) })
+    val pager = rememberKeptPager(app.keptPages, Triple(id, "home:$tab", ""), { load().also { page = it; app.keptPages[pageKey] = it }.shelves }, { YouTube.shelvesMore(it, id) })
     val state = rememberLazyListState()
     MoreAtEnd(state, pager)
     LazyColumn(Modifier.fillMaxSize(), state) {
@@ -395,7 +396,7 @@ private fun Tile(app: AppState, item: Item, queue: List<Video>) {
 @Composable
 private fun ChannelPosts(app: AppState, id: String, tab: String?, load: suspend () -> ChannelPage, header: @Composable () -> Unit) {
     val scope = rememberQuietScope()
-    val pager = rememberPager(id to "posts:$tab", { load().posts }, { YouTube.postsMore(it) })
+    val pager = rememberKeptPager(app.keptPages, Triple(id, "posts:$tab", ""), { load().posts }, { YouTube.postsMore(it) })
     val state = rememberLazyListState()
     MoreAtEnd(state, pager)
     LazyColumn(Modifier.fillMaxSize(), state) {
@@ -537,11 +538,12 @@ private fun InfoRow(icon: ImageVector, text: String, onClick: (() -> Unit)? = nu
 /** A playlist: Play all, Shuffle, keep a copy, share. */
 @Composable
 fun PlaylistScreen(app: AppState, id: String, title: String, seed: String = "") {
-    var head by remember { mutableStateOf<PlaylistPage?>(null) }
+    val here = Screen.Playlist(id, title, seed)
+    var head by remember { mutableStateOf(app.keptPages[PageKey(here, "head")] as? PlaylistPage) }
     val scope = rememberQuietScope()
-    val pager = rememberPager(id, {
+    val pager = rememberKeptPager(app.keptPages, PageKey(here), {
         val p = YouTube.playlist(id, seed)
-        head = p
+        head = p; app.keptPages[PageKey(here, "head")] = p
         Page(p.items.items, p.items.next)
     }, { YouTube.browseMore(it) })
     val videos = pager.items.filterIsInstance<Video>()

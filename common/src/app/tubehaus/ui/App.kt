@@ -539,6 +539,7 @@ internal fun Shell(app: AppState) {
               Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { floatArea = it }) {
                 NearbyAsk(app)
                 AutoSaveRunner(app)
+                val places = rememberPlaces(app)
                 key(cur) {
                   // a new page fades in: going forward it slides in from the right, going back from the
                   // left, a tab settles from a touch smaller (not the watch page or Shorts: a video
@@ -566,7 +567,7 @@ internal fun Shell(app: AppState) {
                           // a tab: the page rises in a little and settles from a touch smaller
                           else -> { translationY = rest * 14.dp.toPx(); scaleX *= 1f - rest * 0.03f; scaleY *= 1f - rest * 0.03f }
                       }
-                  }) { key(app.reload.value) {
+                  }) { places.Keep(app.reload.value, cur) { key(app.reload.value) {
                     when (cur) {
                         Screen.Home -> HomeScreen(app)
                         Screen.Shorts -> ShortsScreen(app)
@@ -597,7 +598,7 @@ internal fun Shell(app: AppState) {
                         Screen.Recommended -> HomeScreen(app)
                         Screen.Notifications -> NotificationsScreen(app)
                         Screen.Perks -> PerksScreen(app)
-                    } }
+                    } } }
                   }
                 }
                 // the plain one: inside a Box that sits in a Column, the Column version would be picked

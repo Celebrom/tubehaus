@@ -98,7 +98,7 @@ object Feeds {
 fun FeedScreen(app: AppState, name: String) {
     val f = app.store.settings.value.feeds.firstOrNull { it.name == name } ?: run { Empty(tr("This feed was removed")); return }
     val scope = rememberQuietScope()
-    val pager = rememberPager("feed:" + f.name + "\u0000" + f.prompt, { Feeds.first(f) }, { Feeds.more(f, it) })
+    val pager = rememberKeptPager(app.keptPages, PageKey(Screen.Feed(name), f.prompt), { Feeds.first(f) }, { Feeds.more(f, it) })
     var editing by remember { mutableStateOf(false) }
     if (editing) FeedDialog(app, f) { editing = false }
     val header: @Composable () -> Unit = {

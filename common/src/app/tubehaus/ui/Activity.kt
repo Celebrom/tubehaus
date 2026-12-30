@@ -1,5 +1,6 @@
 package app.tubehaus.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -114,8 +115,8 @@ fun HistoryScreen(app: AppState) {
     val set by app.store.settings.state.collectAsState()
     val incognito by app.store.incognito.collectAsState()
     FillMissingTitles(app, "hist", lib.hist)
-    var q by remember { mutableStateOf("") }
-    var kind by remember { mutableStateOf("All") }
+    var q by rememberSaveable { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf("All") }
     var confirm by remember { mutableStateOf(false) }
     val phone = LocalCompact.current && app.platform.touch
     val words = q.lowercase().split(' ').filter { it.isNotBlank() }

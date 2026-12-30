@@ -378,6 +378,9 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
     /** the pages each tab was left on (Library → a playlist, say), opened again when that tab is chosen */
     private val tabPages = mutableMapOf<Screen, List<Screen>>()
 
+    /** the pages Back or their tab can bring up again as they were left (KeepPlace); a topic's tab (Live) starts fresh */
+    internal fun returnable(): Set<Screen> = HashSet<Screen>(stack).apply { tabPages.values.forEach { addAll(it) }; TABS.filterTo(this) { it !is Screen.Topic } }
+
     fun go(s: Screen) {
         ahead.clear()
         // a channel opened anew starts on its first tab

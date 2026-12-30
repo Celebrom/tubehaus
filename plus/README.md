@@ -11,6 +11,7 @@ A personal variant of the [TubeHaus](https://github.com/biolend83/tubehaus) Andr
 - **Hide Shorts** hides only the Shorts tab. **Hide Shorts in Home** and **Hide Shorts in Subscriptions** are switches of their own.
 - **Starting tab**: Home, Subscriptions, Watch later or Library.
 - **Load ahead while scrolling** (off, 5, 10, 20 or 30): the pictures of the coming videos are ready before they scroll in.
+- **Back** returns to a list exactly where it was left, also with the floating mini player.
 - **Watch later** tab in the phone's bottom bar.
 - **Notifications**: one per video, only for the channels whose bell is on (Subscriptions → Manage), with a
   Watch later button. `android/src/main/assets/bells.txt` can hold channel IDs to switch on once.

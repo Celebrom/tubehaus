@@ -408,12 +408,12 @@ private fun Words(app: AppState, edge: androidx.compose.ui.unit.Dp) {
 /** the Shorts of Home's row; when none came (no connection at the start), asked again a few times */
 @Composable
 internal fun rememberShortsRow(app: AppState): List<Video> {
-    val list = remember { mutableStateListOf<Video>() }
+    val list = remember { mutableStateListOf<Video>().apply { if (Sys.nowMs() - HomeCache.shortsAt < 30 * 60_000 || app.lastMove == -1) addAll(HomeCache.shorts) } }
     LaunchedEffect(Unit) {
         for (wait in longArrayOf(0, 35_000, 60_000, 120_000)) {
             if (list.isNotEmpty()) break
             kotlinx.coroutines.delay(wait)
-            try { list.addAll(app.rec.shorts(12)) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (_: Exception) {}
+            try { list.addAll(app.rec.shorts(12)); HomeCache.shorts = list.toList(); HomeCache.shortsAt = Sys.nowMs() } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (_: Exception) {}
         }
     }
     return list
