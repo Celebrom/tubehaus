@@ -1,6 +1,7 @@
 """The subscriptions feed, and what is live now."""
 import json
 import os
+import random
 import re
 import threading
 import time
@@ -243,7 +244,7 @@ def yt_feed_refresh():
         from concurrent.futures import ThreadPoolExecutor
         _FEED_ASK["left"] = 300
         with ThreadPoolExecutor(6) as ex:
-            list(ex.map(yt_feed_one, subs))
+            list(ex.map(yt_feed_one, random.sample(subs, len(subs))))
             yt_feed_lives(subs, ex, gens)
         yt_feed["updated"] = time.time()
         feed_save(subs)          # before the thumbnails: slow, and they may fail

@@ -104,7 +104,10 @@ const DEFAULTS = {
   annotations: true,
   trTitles: false,        // video titles written in another script, shown in the interface language (asked through the server)
   hideMusic: false,       // no Music tab
-  hideShorts: false,      // no Shorts tab, shelf or Shorts in lists (#143)
+  hideShorts: false,      // TubeHaus+: no Shorts tab (Home and Subscriptions have switches of their own)
+  hideShortsSubs: false,  // TubeHaus+: no Shorts from the channels you follow
+  startTab: "home",       // TubeHaus+: what the site opens on: home | subs | wl | you
+  loadAhead: 10,          // TubeHaus+: rows whose pictures (and cards) are ready before they scroll in; 0 = as TubeHaus
   hideLogo: false,        // no logo in the top bar and the side menu
   homeShorts: true,       // Home: the Shorts row (#259)
   homeContinue: true,     // Home: "Continue watching" under the greeting
@@ -240,7 +243,7 @@ export let KEEP = false;
 export let SERVER_SETTINGS = false;
 // a name may come in several languages, {"ko": "홈튜브", "en": "HomeTube"}: the interface language, else English, else the first
 export const pickName = (v) => !v || typeof v === "string" ? v || "" : String(v[LANG] ?? v.en ?? Object.values(v)[0] ?? "");
-export const siteName = () => pickName(NAME) || $t("튜브하우스");
+export const siteName = () => pickName(NAME) || $t("튜브하우스") + "+";
 export const modeReady = fetch("/api/p/health", { credentials: "same-origin" })
   .then((r) => (r.ok ? r.json() : {})).then((h) => {
     PUBLIC = INSTANCE_PUBLIC = !!h.public;

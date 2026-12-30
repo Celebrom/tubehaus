@@ -84,7 +84,7 @@ export async function home(page, m, alive) {
   if (!alive()) return;
   box.innerHTML = "";
   if (!pool.length) {
-    if (chip === "all" && settings.recLanguages.length && !settings.hideShorts && settings.homeShorts !== false) {
+    if (chip === "all" && settings.recLanguages.length && settings.homeShorts !== false) {
       await shortsShelf($(".shorts-shelf", page), alive);
       if (!alive() || !$(".shorts-shelf", page).hidden) return;
     }
@@ -104,7 +104,7 @@ export async function home(page, m, alive) {
   const step = () => { const part = pool.slice(i, i + 24); i += 24; append(box, part, "grid", ""); return i < pool.length; };
   step();
   infinite(box, async () => (i < pool.length ? step() : more ? more() : false));
-  if (chip === "all" && !settings.calm && !settings.hideShorts && settings.homeShorts !== false) later.push(shortsShelf($(".shorts-shelf", page), alive));
+  if (chip === "all" && !settings.calm && settings.homeShorts !== false) later.push(shortsShelf($(".shorts-shelf", page), alive));
   return { settled: Promise.allSettled(later) };   // for refresh(): the parts that fill in after this
 }
 
@@ -432,7 +432,7 @@ export async function channel(page, m, alive) {
   const av = pickThumb(c.authorThumbnails, 176);
   const banner = c.authorBanners?.length ? localUrl([...c.authorBanners].sort((a, b) => b.width - a.width)[0].url) : "";
   const base = `/channel/${ucid}`;
-  const tabsAvail = new Set((c.tabs || ["videos", "shorts", "streams", "playlists"]).map((t) => t.toLowerCase()).filter((t) => !((settings.calm || settings.hideShorts) && t === "shorts")));
+  const tabsAvail = new Set((c.tabs || ["videos", "shorts", "streams", "playlists"]).map((t) => t.toLowerCase()).filter((t) => !(settings.calm && t === "shorts")));
   const sp = new URLSearchParams(location.search);
   page.innerHTML = `
     <div class="channel">
@@ -778,11 +778,12 @@ export async function subscriptions(page, m, alive) {
   box.innerHTML = "";
   const all = feedNorm(f.items).filter((v) => inGroup(v.authorId));
   const vids = all.filter((v) => !v.short);
-  const shorts = all.filter((v) => v.short).slice(0, 12);
+  const shorts = settings.calm || settings.hideShortsSubs ? [] : all.filter((v) => v.short).sort((a, b) => b.published - a.published).slice(0, 60);
   if (shorts.length) {
     const sh = $(".shorts-shelf", page);
     sh.hidden = false;
-    sh.innerHTML = `<div class="shelf-h">${icon("shorts", "red")}<b>Shorts</b></div><div class="shorts-row">${shorts.map((v) => card(v, "short")).join("")}</div>`;
+    sh.innerHTML = `<div class="shelf-h">${icon("shorts", "red")}<b>Shorts</b><button class="pill ghost shorts-all">${$t("See all")}</button></div><div class="shorts-row">${shorts.map((v) => card(v, "short")).join("")}</div>`;
+    $(".shorts-all", sh).onclick = (e) => { e.currentTarget.textContent = $t($(".shorts-row", sh).classList.toggle("all") ? "See less" : "See all"); };
     fillProgress(sh);
     shortsQueue(shorts.map((v) => v.id), "subscriptions");
   }
@@ -1164,7 +1165,16 @@ export function settingsPage(page) {
     ? `<a class="sx-tile ${cls}" href="${href}" data-nav><span class="sx-ic">${icon(ic)}</span><b>${label}</b></a>`
     : `<button class="sx-tile ${cls}"><span class="sx-ic">${icon(ic)}</span><b>${label}</b></button>`;
   const plain = (t) => t.replace(/<svg[\s\S]*?<\/svg>/g, "").trim();
+  // a switch that hides what the setting [k] shows
+  const hide = (k, label, s = "") => `<label class="sx-row"><span class="sx-tx"><b>${label}</b>${sub(s)}</span><input type="checkbox" class="sw" data-inv="${k}" ${S[k] === false ? "checked" : ""}></label>`;
   const sections = [
+    // TubeHaus+'s own settings, together as in the app
+    ["plus", "add", "TubeHaus+", `
+      ${row($t("Starting tab"), seg("startTab", [["home", $t("홈"), "home"], ["subs", $t("구독 (메뉴)"), "subs"], ["wl", $t("나중에 볼 동영상"), "later"], ["you", $t("나"), "libr"]]), $t("What TubeHaus opens on"), "wide")}
+      ${tog("hideShorts", $t("쇼츠 숨기기"), $t("No Shorts tab"))}
+      ${hide("homeShorts", $t("Hide Shorts in Home"), $t("No row of Shorts on Home"))}
+      ${tog("hideShortsSubs", $t("Hide Shorts in Subscriptions"), $t("No Shorts from the channels you follow"))}
+      ${row($t("Load ahead while scrolling"), seg("loadAhead", [[0, $t("끄기")], [5, "5"], [10, "10"], [20, "20"], [30, "30"]]), $t("Rows made ready before they scroll in"), "wide")}`],
     ["look", "dark", $t("모양"), `
       ${row(langLabel(), sel("lang", [["auto", $t("자동 (브라우저 언어)")], ...LANGS]))}
       ${row($t("테마"), seg("theme", [["system", $t("기기 테마 사용"), "tune"], ["light", $t("밝은 테마"), "sun"], ["dark", $t("어두운 테마"), "dark"], ["spatial", $t("유리 테마"), "sparkle"], ["spatial-light", $t("밝은 유리 테마"), "sparkle"]]), "", "wide")}
@@ -1175,12 +1185,10 @@ export function settingsPage(page) {
       ${tog("ambient", $t("앰비언트 모드"), $t("영상 색이 플레이어 뒤로 은은하게 번져요 (어두운 테마)"))}
       ${PUBLIC ? "" : tog("trTitles", $t("제목 번역"), $t("다른 글자로 쓰인 영상 제목을 내 언어로 보여줘요. 제목이 이 서버를 거쳐 번역기(구글)로 가요"))}
       ${tog("hideMusic", $t("음악 탭 숨기기"))}
-      ${tog("hideShorts", $t("쇼츠 숨기기"), $t("쇼츠 탭과 쇼츠 영상을 어디에도 보여주지 않아요"))}
       ${tog("hideLogo", $t("로고 숨기기"))}
       ${row($t("TV 모드"), seg("tv", [["auto", $t("자동")], ["on", $t("켜기")], ["off", $t("끄기")]]), $t("리모컨 방향키로 이동 · 큰 글씨 · 바꾸면 새로고침"), "wide")}`],
     ["home", "home", $t("홈 화면"), `
       ${row(esc($t("추천 영상 언어")), '<button class="pill ghost rec-languages" aria-haspopup="dialog"></button>', esc($t("홈, 관련 영상, 쇼츠에 적용돼요. 제목과 설명으로 언어를 추정해요.")), "rec-prefs")}
-      ${tog("homeShorts", $t("쇼츠 줄"), $t("홈 위쪽의 쇼츠 줄 · 쇼츠 탭은 그대로예요"))}
       ${tog("homeContinue", $t("이어서 보기"), $t("인사말 아래 보다 만 영상 (TubeHaus 1.5 디자인)"))}
       ${tog("homeRelated", $t("본 영상과 비슷한 영상"))}
       ${tog("homeTrending", $t("인기 영상"))}
@@ -1349,6 +1357,7 @@ export function settingsPage(page) {
       S.sponsorIgnore = [...ign];
       return;
     }
+    if (t.dataset.inv) { S[t.dataset.inv] = !t.checked; toast($t("저장됨")); return; }
     const k = t.dataset.k;
     if (!k) return;
     S[k] = t.type === "checkbox" ? t.checked : (/^\d+$/.test(t.value) && k !== "quality") || k === "speed" ? +t.value : t.value;

@@ -304,7 +304,7 @@ state.hidden.add(hidden.id);
 state.blockedCh.UC1 = "Blocked";
 assert(videoVisible(blocked, true));
 assert(!videoVisible(hidden, true));
-settings.hideShorts = true;
+state.hidden.add(short.id);   // TubeHaus+: Hide Shorts takes only the tab away, so this one is hidden by itself
 // With all languages enabled, the first usable video can arrive on a later page.
 player.next = player.nextButton = player.nextTrack = null;
 assert.deepEqual(await renderPages([], { recommendedVideos: [blocked, hidden], recommendedLists: [] }, [

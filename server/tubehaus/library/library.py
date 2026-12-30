@@ -550,6 +550,11 @@ def ytlib_query(path, qs):
             threading.Thread(target=yt_feed_refresh, daemon=True).start()
         items = [e for cid, es in list(yt_feed["items"].items()) if cid in subs for e in es]
         items.sort(key=lambda e: e["published"], reverse=True)
-        return {"items": with_live(items, subs)[:400], "updated": yt_feed["updated"],
+        shorts = [e for e in items if e.get("short")][:200]
+        items = with_live([e for e in items if not e.get("short")], subs)[:400]
+        if shorts:
+            live = [e for e in items if e.get("live")]
+            items = live + sorted([e for e in items if not e.get("live")] + shorts, key=lambda e: e["published"], reverse=True)
+        return {"items": items, "updated": yt_feed["updated"],
                 "updating": yt_feed["running"] or bool(subs and not yt_feed["items"])}
     return {"error": "not found"}

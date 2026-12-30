@@ -403,7 +403,7 @@ export function chAvatar(v) {
 
 // The channel page exception is for its cards only, never for the mini player's recommendations.
 export function videoVisible(v, onChannelPage = false) {
-  if (!v?.id || state.hidden.has(v.id) || (v.short && (settings.calm || settings.hideShorts))) return false;
+  if (!v?.id || state.hidden.has(v.id) || (v.short && settings.calm)) return false;
   return onChannelPage || !v.authorId || !state.blockedCh[v.authorId];
 }
 
@@ -463,17 +463,46 @@ export const norm = (list) => remember((list || []).filter((x) => x && (x.type =
 export function infinite(container, loadMore) {
   const sent = el(`<div class="sentinel"><div class="spinner"></div></div>`);
   container.after(sent);
-  let busy = false, done = false;
-  const io = new IntersectionObserver(async (es) => {
-    if (!es[0].isIntersecting || busy || done) return;
-    busy = true; sent.classList.add("busy");
+  let busy = null, done = false;
+  const margin = Math.max(800, aheadPx());
+  const more = async () => {
+    sent.classList.add("busy");
     try { done = !(await loadMore()); } catch (e) { done = true; console.warn(e); }
-    busy = false; sent.classList.remove("busy");
+    busy = null; sent.classList.remove("busy");
     if (done) { sent.remove(); io.disconnect(); }
-    else if (sent.getBoundingClientRect().top < innerHeight + 400) { io.unobserve(sent); io.observe(sent); }
-  }, { rootMargin: "800px" });
-  io.observe(sent);
-  pageCleanup.push(() => io.disconnect());
+  };
+  // one more part of the list, also asked for by restoreScroll(): false once there is nothing more
+  const step = async () => { if (!done) await (busy ||= more()); return !done; };
+  const io = new IntersectionObserver(async (es) => {
+    if (!es[es.length - 1].isIntersecting || busy || done) return;
+    if (await step() && sent.isConnected && sent.getBoundingClientRect().top < innerHeight + (aheadPx() ? margin : 400)) { io.unobserve(sent); io.observe(sent); }
+  }, { rootMargin: margin + "px" });
+  sent._step = step;
+  // also run when the page comes back as it was left (see keepPage)
+  sent._watch = () => { io.observe(sent); pageCleanup.push(() => io.disconnect()); };
+  sent._watch();
+}
+// TubeHaus+: how far below the screen lists are made ready, for the number of rows picked in Settings
+export const aheadPx = () => (+settings.loadAhead || 0) * 320;
+// the pictures that far ahead load now; the browser on its own waits until they are nearly on screen
+export function initLoadAhead() {
+  let io = null;
+  const add = (root) => { if (io) for (const i of root.querySelectorAll('img[loading="lazy"]')) io.observe(i); };
+  const start = () => {
+    io?.disconnect();
+    io = null;
+    const px = aheadPx();
+    document.documentElement.classList.toggle("ahead", px > 0);
+    if (!px) return;
+    io = new IntersectionObserver((es) => {
+      for (const e of es) if (e.isIntersecting) { io?.unobserve(e.target); e.target.loading = "eager"; }
+    }, { rootMargin: `${px}px 0px` });
+    add($("#page"));
+  };
+  new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) add(n); })
+    .observe($("#page"), { childList: true, subtree: true });
+  addEventListener("settings", (e) => { if (e.detail === "loadAhead") start(); });
+  start();
 }
 export const pageCleanup = [];
 
@@ -899,10 +928,51 @@ function saveScroll() {
   if (k) { const m = JSON.parse(sessionStorage.getItem("yt.scroll") || "{}"); m[k] = scrollY; sessionStorage.setItem("yt.scroll", JSON.stringify(m)); }
 }
 export { saveScroll };
-function restoreScroll() {
+async function restoreScroll(seq) {
   const k = history.state?.k;
   const m = JSON.parse(sessionStorage.getItem("yt.scroll") || "{}");
-  if (k && m[k] != null) { const y = m[k]; requestAnimationFrame(() => scrollTo(0, y)); setTimeout(() => scrollTo(0, y), 300); }
+  if (!k || m[k] == null) return;
+  const y = m[k];
+  let moved = false;     // scrolled by hand meanwhile: leave the page there
+  const hand = () => { moved = true; };
+  const evs = ["wheel", "touchstart", "keydown", "mousedown"];
+  evs.forEach((e) => addEventListener(e, hand, { passive: true }));
+  // TubeHaus+: a long list first gets as long as it was, or it would stop at the end of its first part
+  for (let n = 0; n < 60 && !moved && seq === renderSeq && document.documentElement.scrollHeight < y + innerHeight; n++) {
+    const sent = $("#page .sentinel");
+    if (!sent?._step || !(await sent._step())) break;
+  }
+  const go = () => { if (!moved && seq === renderSeq) scrollTo(0, y); };
+  requestAnimationFrame(go);
+  setTimeout(() => { go(); evs.forEach((e) => removeEventListener(e, hand)); }, 300);
+}
+// TubeHaus+: Home and Subscriptions come back as they were left, the same videos in the same places. Made again they
+// would have other recommendations, and new uploads on top
+const KEEP_PAGES = new Set(["home", "subs"]), KEEP_MAX = 6, KEEP_FOR = 3600e3;
+const SHORTS_Q = ["yt.shortsCh", "yt.shortsCtx", "yt.shortsSource"];
+const keptPages = new Map();   // history key -> the page
+let shown = null;         // the page on screen, once it's complete
+function keepPage(page) {
+  const s = shown;
+  shown = null;
+  if (state.route === "settings") keptPages.clear();   // what a list shows may have been changed there
+  if (!s || !KEEP_PAGES.has(s.name)) return;
+  keptPages.delete(s.k);
+  keptPages.set(s.k, { nodes: [...page.childNodes], t: Date.now(), queue: SHORTS_Q.map((q) => sessionStorage.getItem(q)) });
+  while (keptPages.size > KEEP_MAX) keptPages.delete(keptPages.keys().next().value);
+}
+function bringBack(page) {
+  const k = history.state?.k, p = keptPages.get(k);
+  keptPages.delete(k);
+  if (!p || Date.now() - p.t > KEEP_FOR) return false;
+  page.classList.remove("enter");
+  page.classList.add("back");    // no arriving animations: it was here already
+  page.replaceChildren(...p.nodes);
+  SHORTS_Q.forEach((q, i) => (p.queue[i] == null ? sessionStorage.removeItem(q) : sessionStorage.setItem(q, p.queue[i])));
+  for (const c of $$(".card[data-vid]", page)) if (known.has(c.dataset.vid) && !videoVisible(known.get(c.dataset.vid))) c.remove();
+  for (const s of $$(".sentinel", page)) s._watch?.();
+  paintVideoProgress();
+  return true;
 }
 export async function render() {
   const seq = ++renderSeq;
@@ -910,26 +980,39 @@ export async function render() {
   closePopup();
   const path = location.pathname;
   const page = $("#page");
+  keepPage(page);
   for (const [re, fn, opt] of routes) {
     const m = path.match(re);
     if (!m) continue;
     state.route = opt?.name || "";
     document.body.dataset.route = state.route;
-    $$("#guide .gi, #mguide a, #bnav a").forEach((a) => a.classList.toggle("act", a.dataset.r === state.route));
+    const tab = state.route === "playlist" && new URLSearchParams(location.search).get("list") === "WL" ? "wl" : state.route;
+    $$("#guide .gi, #mguide a, #bnav a").forEach((a) => a.classList.toggle("act", a.dataset.r === tab));
     page.innerHTML = "";
     document.title = siteName();            // a page with a name of its own (a video, music) sets it again
-    page.classList.remove("enter");         // restart the "rise in" of the new page (app.css: Motion)
+    page.classList.remove("enter", "back"); // restart the "rise in" of the new page (app.css: Motion)
     void page.offsetWidth;
     page.classList.add("enter");
     const restoring = _restore;
     _restore = false;
     if (!restoring) scrollTo(0, 0);
-    try { await fn(page, m, () => seq === renderSeq, restoring); }   // restoring: back (or forward) to it
+    const k = history.state?.k, name = state.route;
+    const complete = () => { if (seq === renderSeq && k) shown = { k, name }; };
+    if (restoring && bringBack(page)) {
+      complete();
+      restoreScroll(seq);
+      dispatchEvent(new CustomEvent("routed"));
+      return;
+    }
+    try {
+      const res = await fn(page, m, () => seq === renderSeq, restoring);   // restoring: back (or forward) to it
+      if (res?.settled) res.settled.then(complete); else complete();
+    }
     catch (e) {
       console.error(e);
       if (seq === renderSeq) page.innerHTML = `<div class="empty">${icon("info")}<p>${esc(e.message || $t("문제가 생겼어요"))}</p><button class="pill" onclick="location.reload()">${$t("다시 시도")}</button></div>`;
     }
-    if (restoring && seq === renderSeq) restoreScroll();
+    if (restoring && seq === renderSeq) restoreScroll(seq);
     if (seq === renderSeq) dispatchEvent(new CustomEvent("routed"));
     return;
   }

@@ -129,6 +129,16 @@ def yt_feed_channel_page(cid):
 CH_GONE = {}   # channel id -> until when it's skipped: its feed and its page both said it isn't there
 
 
+SHORTS_KEPT = 60 * 86400
+
+
+def _with_shorts(cid, out):
+    """TubeHaus+: [out] and the channel's Shorts known before, for 60 days: RSS, the only list with their dates, is often down"""
+    ids, since = {e["id"] for e in out}, time.time() - SHORTS_KEPT
+    return out + [e for e in yt_feed["items"].get(cid) or []
+                  if e.get("short") and e["id"] not in ids and e["published"] > since]
+
+
 @ch_unkept
 def yt_feed_one(cid):
     if CH_GONE.get(cid, 0) > time.time():
@@ -149,14 +159,14 @@ def yt_feed_one(cid):
             if isinstance(ex, urllib.error.HTTPError) and (ex.code == 404 or ex.code >= 500):
                 RSS_DOWN["fails"] += 1
                 if RSS_DOWN["fails"] >= RSS_DOWN_AFTER:
-                    RSS_DOWN.update(until=time.time() + 3600, fails=0)
+                    RSS_DOWN.update(until=time.time() + 900, fails=0)
         else:
             RSS_DOWN["fails"] = 0
     if root is None:
         got = yt_feed_channel_page(cid)
         if got is not None:
             _feed_lengths(cid, got)
-            yt_feed["items"][cid] = got
+            yt_feed["items"][cid] = _with_shorts(cid, got)
         elif gone:
             # a deleted or closed channel: asked again in a day, not every 15 minutes
             CH_GONE[cid] = time.time() + 86400
@@ -177,7 +187,7 @@ def yt_feed_one(cid):
                     "authorId": cid, "published": pub, "views": int(st.get("views", 0)) if st is not None else None,
                     "short": "/shorts/" in href})
     _feed_lengths(cid, out)
-    yt_feed["items"][cid] = out
+    yt_feed["items"][cid] = _with_shorts(cid, out)
 
 
 def _feed_lengths(cid, out):

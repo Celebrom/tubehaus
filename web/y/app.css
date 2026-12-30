@@ -97,7 +97,7 @@ body.guide-open #scrim { opacity: 1; pointer-events: auto; }
 body.guide-open #mbar, body.guide-open #mini { z-index: 380; }
 /* Settings: no Music tab, no logo */
 html.no-music .gi[data-r="music"], html.no-music #mguide a[data-r="music"], html.no-music #bnav a[data-r="music"] { display: none !important; }
-html.no-shorts .gi[data-r="shorts"], html.no-shorts #mguide a[data-r="shorts"], html.no-shorts #bnav a[data-r="shorts"], html.no-shorts .shorts-shelf { display: none !important; }
+html.no-shorts .gi[data-r="shorts"], html.no-shorts #mguide a[data-r="shorts"], html.no-shorts #bnav a[data-r="shorts"]{ display: none !important; }
 html.no-logo .logo { display: none !important; }
 /* back and forward: only where the browser's own aren't there (installed as an app) */
 .g-nav { display: none; padding: 0 12px 4px; gap: 4px; }
@@ -230,6 +230,10 @@ html.no-logo .logo { display: none !important; }
 .shelf-h { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 20px; }
 .shorts-row { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 64px) / 6); gap: 16px; overflow-x: auto; scrollbar-width: none; }
 @media (max-width: 1000px) { .shorts-row { grid-auto-columns: calc((100% - 32px) / 3.3); } }
+/* TubeHaus+: all of the subscriptions' Shorts, in rows */
+.shelf-h .shorts-all { margin-inline-start: auto; }
+.shorts-row.all { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); overflow: visible; }
+@media (max-width: 1000px) { .shorts-row.all { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } }
 .shorts-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 .hrow { display: grid; grid-auto-flow: column; grid-auto-columns: 210px; gap: 8px; overflow-x: auto; padding-bottom: 8px; }
 
@@ -1580,6 +1584,11 @@ html.imgfx .th img:not(.ld), html.imgfx .m-cv img:not(.ld), html.imgfx img.av:no
 html.imgfx .th img { transition: opacity .4s ease, transform .5s cubic-bezier(.2, .7, .2, 1); }
 html.imgfx .m-cv img { transition: opacity .4s ease, transform .5s cubic-bezier(.2, .7, .2, 1); }
 html.imgfx img.av { transition: opacity .3s ease; }
+
+/* TubeHaus+: pictures loaded ahead are simply there; a page that comes back as it was left doesn't arrive again */
+html.ahead.imgfx .th img, html.ahead.imgfx .th img:not(.ld) { opacity: 1; transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+#page.back > *, #page.back .card, #page.back .chan-row > * { animation: none !important; }
+#bnav a > span, #mguide a > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* skeletons: a soft light sweeping across instead of blinking */
 .sk .skt, .sk .skl, .sk-title {

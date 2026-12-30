@@ -2,7 +2,7 @@
 import { $, $$, esc, icon, api, lib, settings, local, toast, thumb, normVideo, ago, modeReady, siteName, pickName, LINKS, LOGO, SERVER_VERSION, releaseUrl, GUEST, toGate, incognito } from "./util.js";
 import { dialog } from "./core.js";
 import { libAll, musicLists } from "./locallib.js";
-import { player, routes, state, loadLib, navigate, render, renderGuideSubs, popup, mi, keysDialog, initCardHover, markRestore, saveScroll, known, remember, videoMenu, pageCleanup } from "./core.js";
+import { player, routes, state, loadLib, navigate, render, renderGuideSubs, popup, mi, keysDialog, initCardHover, initLoadAhead, markRestore, saveScroll, known, remember, videoMenu, pageCleanup } from "./core.js";
 import { matchesLanguage } from "./recommendation-language.js";
 import * as P from "./pages.js";
 import * as MU from "./music.js";
@@ -58,9 +58,9 @@ modeReady.then(() => {
 routes.push(
   [/^\/$/, P.home, { name: "home" }],
   [/^\/watch$/, watch, { name: "watch" }],
-  [/^\/shorts\/([\w-]{11})$/, (page, m, alive) => (settings.calm || settings.hideShorts ? navigate(`/watch?v=${m[1]}`, { replace: true }) : shorts(page, m[1], alive)), { name: "shorts" }],
+  [/^\/shorts\/([\w-]{11})$/, (page, m, alive) => (settings.calm ? navigate(`/watch?v=${m[1]}`, { replace: true }) : shorts(page, m[1], alive)), { name: "shorts" }],
   [/^\/shorts\/?$/, async (page, m, alive) => {
-    if (settings.calm || settings.hideShorts) return navigate("/", { replace: true });
+    if (settings.calm) return navigate("/", { replace: true });
     // Shorts tab: recommendations learned on this server -> Shorts from the subscription feed -> popular Shorts
     let items = [], source = "recommended";
     try {
@@ -376,6 +376,7 @@ function step(name, fn) {
 }
 step("mini", initMini);
 step("hover", initCardHover);
+step("ahead", initLoadAhead);
 step("tv", initTV);
 step("dearrow", initDeArrow);
 step("avatars", initAvatars);
@@ -390,6 +391,9 @@ step("imgfx", () => {
 step("cast", () => modeReady.then((pub) => { if (!pub) startReceiver(); }));   // no send-to-TV on public instances
 addEventListener("settings", (e) => { if (e.detail === "castReceive") startReceiver(); });
 loadLib().then(() => bell());
+// TubeHaus+: opened at its address alone, the site starts on the tab picked in Settings (a reload stays where it is)
+const START = { subs: "/feed/subscriptions", wl: "/playlist?list=WL", you: "/feed/you" };
+if (!history.state && location.pathname + location.search === "/" && START[settings.startTab]) history.replaceState({ k: "first" }, "", START[settings.startTab]);
 if (!history.state) history.replaceState({ k: "first" }, "");
 // a server's own add-on, if it has one (web/y/local.js is not part of TubeHaus and updates leave it alone)
 import("./local.js").catch(() => { });
