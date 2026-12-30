@@ -225,10 +225,10 @@ private fun AppState.notifSeen(): Long = store.settings.value.notifSeen.takeIf {
 /** the uploads the bell is about: the subscriptions' videos of the last two weeks, newest first */
 private fun AppState.notifItems(all: List<Video>): List<Video> {
     val subs = store.lib.value.subs
-    val muted = store.settings.value.bellMuted.toSet()
+    val bells = store.settings.value.bellOn.toSet()
     val from = nowSec() - NOTIF_DAYS * 86400
     val hidden = store.taste.value.hiddenVideos.toSet()
-    return all.filter { it.channelId in subs && it.channelId !in muted && it.publishedAt > from && !(noShorts && it.short) && it.id !in hidden }.distinctBy { it.id }.take(150)
+    return all.filter { it.channelId in subs && it.channelId in bells && it.publishedAt > from && !(noShorts && it.short) && it.id !in hidden }.distinctBy { it.id }.take(150)
 }
 
 /** the bell shows at all: there are channels, their feed is on, it isn't switched off, and it isn't a TV */

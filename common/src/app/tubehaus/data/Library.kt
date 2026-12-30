@@ -247,6 +247,10 @@ data class Settings(
     val notifSeen: Long = 0,
     /** channels whose uploads the bell leaves out (their "None" in the Subscribed menu) */
     val bellMuted: List<String> = emptyList(),
+    /** TubeHaus+: the channels whose uploads are told (as YouTube's bell set to All); no others are */
+    val bellOn: List<String> = emptyList(),
+    /** TubeHaus+: the list of channels shipped with the app that was last added to [bellOn] */
+    val bellSeed: String = "",
     /** after a double tap forward, a button to the most replayed part ahead */
     val jumpAhead: Boolean = true,
     /** keep Watch later and new subscription videos downloaded, [smartCount] of them */

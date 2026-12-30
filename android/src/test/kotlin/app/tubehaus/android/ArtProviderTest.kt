@@ -33,7 +33,7 @@ class ArtProviderTest {
             "https://lh3.googleusercontent.com:8443/abc=w544-h544",
             "https://user:pass@lh3.googleusercontent.com/abc=w544-h544",
             "file:///etc/passwd",
-            "content://io.github.biolend83.tubehaus.art/dQw4w9WgXcQ.jpg",
+            "content://app.tubehausplus.art/dQw4w9WgXcQ.jpg",
             "not-a-url",
         )
         for (url in invalid) {

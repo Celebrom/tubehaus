@@ -139,7 +139,10 @@ fun SubsScreen(app: AppState) {
     }
     val base = items.filter { (!it.short || !app.noShorts) && it.channelId in shown }
     // a group: its own short feed (unwatched, the last 7 days, every channel's newest first, at most 20)
-    val feed = if (group != null) groupFeed(base, lib.hist.mapTo(HashSet()) { it.id }, app.store.settings.value.groupDays) else base
+    val row = app.platform.touch && !app.platform.tv && !app.noShorts
+    // a group has only two of the chips
+    val what = if (group != null && kind != "Shorts") "All" else kind
+    val feed = if (group != null && what != "Shorts") groupFeed(if (row) base.filter { !it.short } else base, lib.hist.mapTo(HashSet()) { it.id }, app.store.settings.value.groupDays) else base
     // the row of pictures in the order YouTube keeps it: who uploaded last first; a dot for an unwatched upload of the last 3 days
     val watchedIds = remember(lib.hist) { lib.hist.mapTo(HashSet()) { it.id } }
     val latest = remember(items) { items.groupBy { it.channelId }.mapValues { (_, l) -> l.maxOf { it.publishedAt } } }
@@ -149,13 +152,18 @@ fun SubsScreen(app: AppState) {
     }
     val strip = lib.subs.entries.filter { it.key in shown }
         .sortedWith(compareByDescending<Map.Entry<String, app.tubehaus.data.Sub>> { latest[it.key] ?: 0L }.thenByDescending { it.value.at }).toList()
-    val kinds = SUB_KINDS.filter { it != "Shorts" || !app.noShorts }
+    val kinds = (if (group != null) listOf("All", "Shorts") else SUB_KINDS).filter { it != "Shorts" || !app.noShorts }
+    // the newest Shorts of these channels in a row, newest first; under All they are only there
+    val shorts = if (row && what == "All" && only == null && words.isEmpty() && dates == null)
+        base.filter { it.short && it.publishedAt > 0 }.sortedByDescending { it.publishedAt }.distinctBy { it.id }.take(30) else emptyList()
     val today = Sys.today()
     val compact = LocalCompact.current
     ItemGrid(
-        feed.filter { v -> (only == null || v.channelId == only) && subKind(v, kind, today, watchedIds, lib.pos) && inDates(v.publishedAt, dates) &&
+        feed.filter { v -> (only == null || v.channelId == only) && subKind(v, what, today, watchedIds, lib.pos) && !(shorts.isNotEmpty() && v.short) && inDates(v.publishedAt, dates) &&
             words.all { w -> w in v.title.lowercase() || w in v.author.lowercase() } }, app, loading = loading,
         refresh = { load(true) },
+        shelf = if (shorts.isNotEmpty()) ({ ShortsRow(app, shorts, if (LocalCompact.current) 12.dp else 0.dp, inOrder = true) { kind = "Shorts" } }) else null,
+        shelfAt = if (compact) 1 else 4,
         header = {
             Column {
                 if (lib.groups.isNotEmpty()) tabs()
@@ -207,9 +215,9 @@ fun SubsScreen(app: AppState) {
                         modifier = Modifier.clip(Round(8.dp)).clickable { app.go(Screen.ManageSubs) }
                             .padding(horizontal = 14.dp, vertical = 10.dp))
                 }
-                if (group == null) LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(kinds) { k -> Chip(kind == k, { kind = k }, tr(k)) }
-                    item { Chip(dates != null, { pickDates = true }, dates?.let { (a, b) -> (a?.let { dayOf(it) } ?: "…") + " – " + (b?.let { dayOf(it - 1) } ?: "…") } ?: tr("Dates")) }
+                if (group == null || row) LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(kinds) { k -> Chip(what == k, { kind = k }, tr(k)) }
+                    if (group == null) item { Chip(dates != null, { pickDates = true }, dates?.let { (a, b) -> (a?.let { dayOf(it) } ?: "…") + " – " + (b?.let { dayOf(it - 1) } ?: "…") } ?: tr("Dates")) }
                 }
                 // the picked channel: its name, the way to its page, and back to everyone
                 val pickedSub = only?.let { lib.subs[it] }
@@ -390,6 +398,11 @@ fun ManageSubsScreen(app: AppState) {
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (!selecting) {
+                    val bell = cid in set.bellOn
+                    IconButton(onClick = { app.store.settings.update { it.copy(bellOn = if (bell) it.bellOn - cid else it.bellOn + cid) } }) {
+                        Icon(if (bell) Sym.Notifications.fill else Sym.Notifications.outline, tr("New video notifications"),
+                            tint = if (bell) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     IconButton(onClick = { sorting = setOf(cid) }) { Icon(Sym.LibraryAdd.outline, tr("Groups")) }
                     IconButton(onClick = { app.store.subscribe(cid, s.name, s.thumb, false) }) {
                         Icon(Sym.Close.outline, tr("Unsubscribe"))

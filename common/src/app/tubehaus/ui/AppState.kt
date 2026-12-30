@@ -222,7 +222,7 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
                 platform.releaseKey -> { n: String -> n.startsWith("TubeHaus-release-") && n.endsWith(".apk") }
                 else -> { n: String -> n.endsWith(".apk") && !n.startsWith("TubeHaus-release-") }
             }
-            val r = Remote.newerReleaseWhere("app-v", VERSION, pick)
+            val r = if (platform.name == "android") null else Remote.newerReleaseWhere("app-v", VERSION, pick)
             if (r != null && (now || r.version != store.settings.value.skipVersion)) update = r
             else if (!quiet) toast(tr("TubeHaus is up to date"))
         }
@@ -297,7 +297,7 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
         }
     }
 
-    val feed = Feed(store, platform.weak)
+    val feed = Feed(store, platform.weak, readShorts = { sync.feedShorts() })
     val rec = Recommender(store, feed)
     val near by lazy { NearbyHub(this) }
     /** send to TV through the connected TubeHaus server */
@@ -516,7 +516,7 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
             shortsNext = if (current is Screen.Channel && store.settings.value.shortsSameChannel) {
                 val src = if (channelShorts.any { it.id == v.id }) channelShorts.dropWhile { it.id != v.id }.drop(1) else queue
                 src.filter { it.short && it.id != v.id }.take(60)
-            } else emptyList()
+            } else (if (current is Screen.Subs && queue.isEmpty()) subsShorts(v) else queue).filter { it.short && it.id != v.id }.take(60)
             // on top of where it was tapped, so Back returns there (the Shorts tab itself starts over)
             ahead.clear(); lastMove = 1
             if (current != Screen.Shorts) stack.add(Screen.Shorts)
@@ -526,6 +526,13 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
         if (playback.video?.id == v.id && !playback.music && playback.stream?.id == v.id) { go(Screen.Watch(v.id)); return }
         playback.open(v, queue, startSec, title = title, before = before)
         go(Screen.Watch(v.id))
+    }
+
+    /** the subscriptions' Shorts that came out before [v], newest first (of the group picked in Subscriptions) */
+    private fun subsShorts(v: Video): List<Video> {
+        val shown = pickedSubs(store.lib.value, store.settings.value).channels
+        return feed.cached().filter { it.short && it.channelId in shown && it.publishedAt > 0 }.distinctBy { it.id }
+            .dropWhile { it.id != v.id }.drop(1)
     }
 
     /** a downloader app (YTDLnis, Seal) takes the link; without one, say which to get */

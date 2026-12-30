@@ -405,19 +405,29 @@ class Feed(
     private val weak: Boolean = false,
     private val readFeed: suspend (String) -> List<Video> = { YouTube.feed(it) },
     private val readLiveTab: suspend (String) -> ChannelPage = { YouTube.channel(it, YouTube.Tab.LIVE) },
+    /** the connected server's latest Shorts, with their dates: the ones a channel's page can't give while RSS is down */
+    private val readShorts: suspend () -> List<Video> = { emptyList() },
 ) {
     private val cache = Sys.concurrentMap<String, Pair<Long, List<Video>>>()
     @Volatile var updated = 0L
         private set
     @Volatile private var run = 0
+    @Volatile private var fromServer: List<Video> = emptyList()
+    private fun withShorts(mine: List<Video>, cids: Set<String>): List<Video> {
+        val have = mine.mapTo(HashSet()) { it.id }
+        return mine + fromServer.filter { it.channelId in cids && have.add(it.id) }
+    }
 
     /** another person's subscriptions from now on: the last full read isn't of theirs, nor is one still on its way */
-    fun startOver() { run++; updated = 0L }
+    fun startOver() { run++; updated = 0L; fromServer = emptyList() }
 
     suspend fun channel(cid: String, maxAge: Long = 900): List<Video> {
         cache[cid]?.let { (t, v) -> if (now() - t < maxAge) return v }
         return try {
-            readFeed(cid).also { cache[cid] = now() to it }
+            // a channel's page (RSS down) has no Shorts: the ones read before stay
+            val got = readFeed(cid)
+            val kept = if (got.any { it.short }) emptyList() else cache[cid]?.second.orEmpty().filter { s -> s.short && got.none { it.id == s.id } }
+            (got + kept).also { cache[cid] = now() to it }
         } catch (e: Exception) {
             cache[cid]?.second ?: emptyList()
         }
@@ -452,13 +462,14 @@ class Feed(
         val first = updated == 0L
         val gate = Semaphore(if (weak) 3 else 8)
         val lists = coroutineScope {
+            launch { runCatching { readShorts() }.getOrNull()?.takeIf { it.isNotEmpty() && run == mine }?.let { fromServer = it } }
             subs.keys.map { cid -> async { gate.withPermit { channel(cid, if (force) 60 else 900) } } }.awaitAll()
         }
         // a weak device asks them from its second read on, through the same gate of 3
         if (!weak || !first) lives(subs.keys.toList(), gate)
         if (run == mine) updated = now()
         Lengths.feedRead()
-        return withLive(lists.flatten().sortedByDescending { it.publishedAt }, subs.keys).map { v ->
+        return withLive(withShorts(lists.flatten(), subs.keys).sortedByDescending { it.publishedAt }, subs.keys).map { v ->
             // the feed has no avatar; the subscription remembers one
             if (v.avatar.isEmpty()) v.copy(avatar = subs[v.channelId]?.thumb ?: "") else v
         }
@@ -516,7 +527,7 @@ class Feed(
     fun cached(): List<Video> {
         if (updated == 0L) return emptyList()
         val subs = store.lib.value.subs
-        return cache.entries.filter { it.key in subs }.flatMap { it.value.second }.sortedByDescending { it.publishedAt }
+        return withShorts(cache.entries.filter { it.key in subs }.flatMap { it.value.second }, subs.keys).sortedByDescending { it.publishedAt }
     }
 }
 

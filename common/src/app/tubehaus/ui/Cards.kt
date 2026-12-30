@@ -191,7 +191,7 @@ fun SubscribeButton(cid: String, name: String, thumb: String, app: AppState) {
     // subscribed, with the bell in use: the pill carries the channel's bell and opens YouTube's menu (all, none, unsubscribe)
     val set by app.store.settings.state.collectAsState()
     val withBell = subbed && app.bellShown()
-    val muted = cid in set.bellMuted
+    val muted = cid !in set.bellOn
     var menu by remember { mutableStateOf(false) }
     var grouping by remember { mutableStateOf(false) }
     if (grouping) GroupPicker(app, setOf(cid)) { grouping = false }
@@ -221,13 +221,13 @@ fun SubscribeButton(cid: String, name: String, thumb: String, app: AppState) {
                 text = { Text(tr("All notifications")) },
                 leadingIcon = { Icon(Sym.Notifications.fill, null) },
                 trailingIcon = { if (!muted) Icon(Sym.Check.outline, null) },
-                onClick = { menu = false; app.store.settings.update { it.copy(bellMuted = it.bellMuted - cid) } },
+                onClick = { menu = false; app.store.settings.update { it.copy(bellOn = (it.bellOn - cid) + cid) } },
             )
             androidx.compose.material3.DropdownMenuItem(
                 text = { Text(tr("None")) },
                 leadingIcon = { Icon(Sym.Notifications.outline, null) },
                 trailingIcon = { if (muted) Icon(Sym.Check.outline, null) },
-                onClick = { menu = false; app.store.settings.update { it.copy(bellMuted = (it.bellMuted - cid) + cid) } },
+                onClick = { menu = false; app.store.settings.update { it.copy(bellOn = it.bellOn - cid) } },
             )
             // straight after subscribing, without looking the channel up in the list first (#709)
             androidx.compose.material3.DropdownMenuItem(
@@ -241,7 +241,7 @@ fun SubscribeButton(cid: String, name: String, thumb: String, app: AppState) {
                 onClick = {
                     menu = false
                     unsubscribe()
-                    app.store.settings.update { it.copy(bellMuted = it.bellMuted - cid) }
+                    app.store.settings.update { it.copy(bellOn = it.bellOn - cid) }
                     app.toast(tr("Unsubscribed"), tr("Undo")) { app.store.subscribe(cid, name, thumb, true) }
                 },
             )

@@ -427,8 +427,9 @@ private fun ShortsShelf(app: AppState, edge: androidx.compose.ui.unit.Dp) {
     ShortsRow(app, rememberShortsRow(app), edge)
 }
 
+/** [inOrder]: opening one goes on with the ones after it; [all]: See all */
 @Composable
-private fun ShortsRow(app: AppState, list: List<Video>, edge: androidx.compose.ui.unit.Dp) {
+internal fun ShortsRow(app: AppState, list: List<Video>, edge: androidx.compose.ui.unit.Dp, inOrder: Boolean = false, all: () -> Unit = { app.go(Screen.Shorts) }) {
     if (list.isEmpty()) return
     val phone = LocalCompact.current
     // the Shorts row as YouTube's: its red mark, then tall cards two and a bit across
@@ -436,13 +437,13 @@ private fun ShortsRow(app: AppState, list: List<Video>, edge: androidx.compose.u
         Icon(Sym.Bolt.fill, null, Modifier.size(24.dp), tint = Red)
         Text("Shorts", fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp,
             modifier = Modifier.padding(start = 6.dp).weight(1f))
-        androidx.compose.material3.TextButton(onClick = { app.go(Screen.Shorts) }) { Text(tr("See all")) }
+        androidx.compose.material3.TextButton(onClick = all) { Text(tr("See all")) }
     }
     LazyRow(contentPadding = PaddingValues(horizontal = edge), horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(bottom = 22.dp)) {
         items(list, key = { it.id }) { v ->
             val shape = Round(12.dp)
-            Box(Modifier.arrive(v.id, list.indexOf(v), Arrivals.of("shorts-rail")).width(if (phone) 172.dp else 200.dp).aspectRatio(9f / 16f).clip(shape).warmOnPress(app, v).tvClickable(shape) { app.watch(v) }) {
+            Box(Modifier.arrive(v.id, list.indexOf(v), Arrivals.of("shorts-rail")).width(if (phone) 172.dp else 200.dp).aspectRatio(9f / 16f).clip(shape).warmOnPress(app, v).tvClickable(shape) { app.watch(v, if (inOrder) list.dropWhile { it.id != v.id }.drop(1) else emptyList()) }) {
                 Img(v.thumb, Modifier.fillMaxSize())
                 Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color(0xCC000000))))
                 Column(Modifier.align(Alignment.BottomStart).padding(10.dp)) {

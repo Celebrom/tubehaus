@@ -6,6 +6,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UploadAlertsTest {
+    /** every channel of these tests but UCmuted */
+    private val bells = object : AbstractSet<String>() {
+        override val size = 1
+        override fun iterator() = listOf("any").iterator()
+        override fun contains(element: String) = element != "UCmuted"
+    }
+
     private val now = 1_800_000_000L
     private val from = now - 2 * 86400
 
@@ -27,7 +34,7 @@ class UploadAlertsTest {
         for (round in 0 until 200) {
             // each look a few channels upload, so older uploads leave the feeds and new ones come
             val all = listOf(stream("live247")) + rss(round)
-            val (fresh, keep) = UploadAlerts.step(seen, all, emptySet(), from)
+            val (fresh, keep) = UploadAlerts.step(seen, all, bells, from)
             if (round > 0) told += fresh.count { it.id == "live247" }
             seen = keep
         }
@@ -43,7 +50,7 @@ class UploadAlertsTest {
         for (round in 0 until 60) {
             // the Live tab is read for a few channels a refresh, so the stream is only there every third look
             val all = (if (round % 3 == 0) listOf(stream("live247")) else emptyList()) + rss(round)
-            val (fresh, keep) = UploadAlerts.step(seen, all, emptySet(), from)
+            val (fresh, keep) = UploadAlerts.step(seen, all, bells, from)
             if (round > 0) told += fresh.count { it.id == "live247" }
             seen = keep
         }
@@ -57,17 +64,17 @@ class UploadAlertsTest {
             upload("old"), upload("new"), upload("new"), upload("short", short = true),
             upload("muted", ch = "UCmuted"), upload("stale", at = from - 1), stream("live2"),
         )
-        val (fresh, keep) = UploadAlerts.step(seen, all, setOf("UCmuted"), from)
+        val (fresh, keep) = UploadAlerts.step(seen, all, bells, from)
         assertEquals(listOf("new", "live2"), fresh.map { it.id })
         assertEquals(listOf("old", "new", "short", "muted", "stale", "live2"), keep)
-        val (again, _) = UploadAlerts.step(keep, all, setOf("UCmuted"), from)
+        val (again, _) = UploadAlerts.step(keep, all, bells, from)
         assertTrue(again.isEmpty())
     }
 
     @Test
     fun whatLeftTheFeedsGoesFirst() {
         val seen = (0 until 700).map { "gone$it" }
-        val (_, keep) = UploadAlerts.step(seen, listOf(upload("here")), emptySet(), from)
+        val (_, keep) = UploadAlerts.step(seen, listOf(upload("here")), bells, from)
         assertEquals(601, keep.size)
         assertEquals("here", keep.last())
         assertEquals("gone100", keep.first())

@@ -49,6 +49,15 @@ internal object PersonNet {
     private suspend fun still(ask: suspend () -> String) = try { ask() } finally { currentCoroutineContext().ensureActive() }
 }
 
+/** the Shorts among the server's /yt/feed items */
+internal fun shortVideos(text: String): List<Video> =
+    ((storeJson.parseToJsonElement(text) as? JsonObject)?.get("items") as? JsonArray).orEmpty().mapNotNull { e ->
+        val o = (e as? JsonObject)?.filterValues { it != JsonNull } ?: return@mapNotNull null
+        if (o["short"].toString() != "true") return@mapNotNull null
+        runCatching { storeJson.decodeFromJsonElement(Meta.serializer(), JsonObject(o)).video().copy(short = true) }.getOrNull()
+            ?.takeIf { Watched.isValidVideoId(it.id) && it.publishedAt > 0 }
+    }.distinctBy { it.id }
+
 /** the videos of the server's /yt/home; one it can't read is left out, not all of them */
 internal fun homeVideos(text: String): List<Video> =
     ((storeJson.parseToJsonElement(text) as? JsonObject)?.get("items") as? JsonArray).orEmpty().mapNotNull { e ->
@@ -230,6 +239,19 @@ class ServerSync(private val store: Store, private val scope: CoroutineScope,
             throw e
         } catch (_: Exception) {
             null
+        }
+    }
+
+    /** the Shorts in the server's own subscription feed (GET /yt/feed); none without a server or an answer */
+    suspend fun feedShorts(): List<Video> = forThisPerson {
+        val (base, h) = endpoint() ?: return@forThisPerson emptyList()
+        try {
+            val text = PersonNet.get("$base/api/p/yt/feed", h)
+            withContext(work) { shortVideos(text) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
         }
     }
 

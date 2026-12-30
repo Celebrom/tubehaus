@@ -1,0 +1,1 @@
+# channel ids whose bell is on from the first start
