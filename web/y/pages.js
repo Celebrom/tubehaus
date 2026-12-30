@@ -1202,7 +1202,8 @@ export function settingsPage(page) {
       ${hide("homeShorts", $t("Hide Shorts in Home"), $t("No row of Shorts on Home"))}
       ${tog("hideShortsSubs", $t("Hide Shorts in Subscriptions"), $t("No Shorts from the channels you follow"))}
       ${row($t("Load ahead while scrolling"), seg("loadAhead", [[0, $t("끄기")], [5, "5"], [10, "10"], [20, "20"], [30, "30"]]), $t("Rows made ready before they scroll in"), "wide")}
-      <div class="sx-row sx-app" hidden></div>`],
+      <div class="sx-row sx-app" hidden></div>
+      <div class="sx-row sx-server" hidden><span class="sx-tx"><b>${$t("서버 설정")}</b><small>${$t("Accounts, invites and the server's options")}</small></span><a class="pill ghost" href="/y/server.html">${$t("열기")}</a></div>`],
     ["look", "dark", $t("모양"), `
       ${row(langLabel(), sel("lang", [["auto", $t("자동 (브라우저 언어)")], ...LANGS]))}
       ${row($t("테마"), seg("theme", [["system", $t("기기 테마 사용"), "tune"], ["light", $t("밝은 테마"), "sun"], ["dark", $t("어두운 테마"), "dark"], ["spatial", $t("유리 테마"), "sparkle"], ["spatial-light", $t("밝은 유리 테마"), "sparkle"]]), "", "wide")}
@@ -1282,7 +1283,7 @@ export function settingsPage(page) {
   </div>`;
   // the server's settings page, for its owner (known once the server has answered)
   modeReady.then(() => {
-    const t = $(".sx-server", page); if (t) t.hidden = !SERVER_SETTINGS;
+    for (const t of $$(".sx-server", page)) t.hidden = !SERVER_SETTINGS;
     // which server the videos come from, on an instance with several to pick from
     const srv = $(".sx-stream", page);
     if (srv && STREAM_SERVERS.length > 1) srv.outerHTML = row($t("영상 서버"), sel("streamServer", [["", $t("자동 (가까운 곳)")], ...STREAM_SERVERS.map((r) => [r, { as: $t("아시아"), eu: $t("유럽"), na: $t("아메리카") }[r] || r])]), $t("영상이 자주 끊기면 바꿔 보세요. 고른 곳이 꽉 차면 다른 곳에서 받아요 (다음 영상부터)"));

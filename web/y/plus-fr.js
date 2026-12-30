@@ -14,4 +14,5 @@ export default {
  "Download": "Télécharger",
  "Load ahead while scrolling": "Charger d'avance en défilant",
  "Rows made ready before they scroll in": "Rangées préparées avant d'arriver à l'écran",
+ "Accounts, invites and the server's options": "Comptes, invitations et options du serveur",
 };
