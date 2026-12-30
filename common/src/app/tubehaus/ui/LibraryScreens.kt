@@ -162,7 +162,7 @@ fun SubsScreen(app: AppState) {
         feed.filter { v -> (only == null || v.channelId == only) && subKind(v, what, today, watchedIds, lib.pos) && !(shorts.isNotEmpty() && v.short) && inDates(v.publishedAt, dates) &&
             words.all { w -> w in v.title.lowercase() || w in v.author.lowercase() } }, app, loading = loading,
         refresh = { load(true) },
-        shelf = if (shorts.isNotEmpty()) ({ ShortsRow(app, shorts, if (LocalCompact.current) 12.dp else 0.dp, inOrder = true) { kind = "Shorts" } }) else null,
+        shelf = if (shorts.isNotEmpty()) ({ Column { ShortsRow(app, shorts, if (LocalCompact.current) 12.dp else 0.dp, inOrder = true) { kind = "Shorts" } } }) else null,
         shelfAt = if (compact) 1 else 4,
         header = {
             Column {

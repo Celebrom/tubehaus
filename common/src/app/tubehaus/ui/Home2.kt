@@ -123,7 +123,7 @@ private fun TouchFeed(app: AppState, items: List<Item>, loading: Boolean, onEnd:
         val least = if (LocalMid.current) 280.dp else 320.dp
         val cols = if (LocalCompact.current) 1 else ((maxWidth - 48.dp + 20.dp) / (least + 20.dp)).toInt().coerceAtLeast(1)
         ItemGrid(videos, app, loading = loading, onEnd = onEnd, hero = hero, header = header, refresh = refresh,
-            shelf = if (shorts.isNotEmpty()) ({ ShortsRow(app, shorts, if (LocalCompact.current) 12.dp else 0.dp) }) else null, shelfAt = cols * 2)
+            shelf = if (shorts.isNotEmpty()) ({ Column { ShortsRow(app, shorts, if (LocalCompact.current) 12.dp else 0.dp) } }) else null, shelfAt = cols * 2)
     }
 }
 
