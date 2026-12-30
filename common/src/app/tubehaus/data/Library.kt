@@ -251,6 +251,8 @@ data class Settings(
     val bellOn: List<String> = emptyList(),
     /** TubeHaus+: the list of channels shipped with the app that was last added to [bellOn] */
     val bellSeed: String = "",
+    /** TubeHaus+: the AI address this copy was built with (assets/preset.txt) that was last filled in */
+    val aiSeed: String = "",
     /** after a double tap forward, a button to the most replayed part ahead */
     val jumpAhead: Boolean = true,
     /** keep Watch later and new subscription videos downloaded, [smartCount] of them */

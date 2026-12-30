@@ -37,6 +37,8 @@ interface Platform {
     fun setAutostart(on: Boolean): Boolean = false
     /** new video notifications come while TubeHaus is closed: Android's job scheduler (android/UploadAlerts.kt) */
     val notifiesUploads: Boolean get() = false
+    /** TubeHaus+: the server address this copy was built with, already typed in where one is asked for; "" for none */
+    val presetServer: String get() = ""
     val player: VideoPlayer
     /** a picture request whose pixels code can read (Android draws to the GPU by default, which software canvases refuse) */
     fun readableImage(b: coil3.request.ImageRequest.Builder): coil3.request.ImageRequest.Builder = b

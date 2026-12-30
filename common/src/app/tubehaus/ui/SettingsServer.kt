@@ -134,7 +134,7 @@ internal fun serverProblem(code: String) = when (code) {
 @Composable
 internal fun ServerDialog(app: AppState, close: () -> Unit) {
     val s = app.store.settings.value
-    var address by remember { mutableStateOf(s.server) }
+    var address by remember { mutableStateOf(s.server.ifBlank { app.platform.presetServer }) }
     var user by remember { mutableStateOf(s.serverUser) }
     var pass by remember { mutableStateOf(s.serverPass) }
     var extra by remember { mutableStateOf(s.serverHeaders) }

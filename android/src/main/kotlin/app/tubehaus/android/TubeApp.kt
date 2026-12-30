@@ -65,6 +65,14 @@ class TubeApp : Application() {
             }
             before?.uncaughtException(t, e)
         }
+        // the household's AI, filled in once where none is set
+        runCatching {
+            val ai = platform.preset["aiUrl"].orEmpty()
+            val settings = state.store.settings
+            if (ai.isNotEmpty() && settings.value.aiSeed != ai) settings.update {
+                if (it.aiUrl.isBlank()) it.copy(aiSeed = ai, aiUrl = ai, aiModel = it.aiModel.ifBlank { platform.preset["aiModel"].orEmpty() }) else it.copy(aiSeed = ai)
+            }
+        }
         // new video notifications, also while TubeHaus is closed (not on a TV)
         if (!platform.tv) runCatching { UploadAlerts.schedule(this) }
     }
@@ -78,6 +86,12 @@ private const val RELEASE_KEY_SHA256 = "2d827d6ab148e56e3b45d6b84ec6e7cf8e36a4c6
 class AndroidPlatform(private val app: Application) : Platform {
     override val name = "android"
     override val notifiesUploads: Boolean get() = !tv
+    /** assets/preset.txt, name=value lines (server, aiUrl, aiModel): only in a copy built for one household, never in the repository */
+    val preset: Map<String, String> by lazy {
+        runCatching { app.assets.open("preset.txt").bufferedReader().readLines() }.getOrDefault(emptyList())
+            .filter { '=' in it }.associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
+    }
+    override val presetServer: String get() = preset["server"].orEmpty()
     override fun readableImage(b: coil3.request.ImageRequest.Builder) = b.allowHardware(false)
 
     // the TV client's locked links (videos made for kids...): opened by yt-dlp's solver in a hidden WebView
