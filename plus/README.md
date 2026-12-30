@@ -13,6 +13,7 @@ on top of the official `main` branch. It follows the TubeHaus+ Android app (`tub
 - **Back** returns to a list where it was left. Home and Subscriptions come back with the same videos.
 - **Shorts in Subscriptions**: newest first, up to 60, with See all.
 - **Server** (`server-patch.py`): Shorts from subscriptions are kept for 60 days, so they stay while YouTube's RSS is down.
+- No "Support TubeHaus" popup.
 - Notifications per channel are in the Android app only.
 
 ## Run it with the official image
