@@ -737,6 +737,9 @@ private fun SettingsRows(
         r.row("focus", tr("Hide members-only videos") + " member paid join") {
             Toggle(tr("Hide members-only videos"), tr("Videos only a channel's paying members can watch are left out of lists. They don't play in TubeHaus"), s.hideMembers) { b -> set { it.copy(hideMembers = b) } }
         }
+        if (!app.platform.tv) r.row("focus", tr("Starting tab") + " start open default home subscriptions library") {
+            Seg(tr("Starting tab"), s.startTab, listOf("" to tr("Home"), "subs" to tr("Subscriptions"), "wl" to tr("Watch later"), "library" to tr("Library"))) { c -> set { it.copy(startTab = c) } }
+        }
         if (!s.homeOff) r.row("focus", tr("Home opens on") + " home start default chip discover new") {
             Seg(tr("Home opens on"), "${s.homeStart}", listOf("0" to tr("All"), "2" to tr("New to you"), "1" to tr("Discover"))) { c -> set { it.copy(homeStart = c.toInt()) } }
         }
@@ -751,7 +754,11 @@ private fun SettingsRows(
         r.row("focus", tr("Turn off the subscription feed")) { Toggle(tr("Turn off the subscription feed"), tr("Subscriptions shows your channels, not their new videos"), s.subsFeedOff) { b -> set { it.copy(subsFeedOff = b) } } }
         r.row("focus", tr("Only my groups in Subscriptions")) { Toggle(tr("Only my groups in Subscriptions"), tr("With subscription groups: no \"All\" tab, just the groups"), s.subsHideAll) { b -> set { it.copy(subsHideAll = b) } } }
         r.row("focus", tr("Shorts from the same channel")) { Toggle(tr("Shorts from the same channel"), tr("A Short opened on a channel goes on with that channel's Shorts"), s.shortsSameChannel) { b -> set { it.copy(shortsSameChannel = b) } } }
-        r.row("focus", tr("Hide Shorts")) { Toggle(tr("Hide Shorts"), tr("No Shorts tab, no Shorts in lists"), s.hideShorts || s.calm) { b -> set { it.copy(hideShorts = b) } } }
+        r.row("focus", tr("Hide Shorts")) { Toggle(tr("Hide Shorts"), tr("No Shorts tab"), s.hideShorts || s.calm) { b -> set { it.copy(hideShorts = b) } } }
+        // the same switch as Home page → Shorts row, turned round
+        if (!app.platform.tv) r.row("focus", tr("Hide Shorts in Home")) { Toggle(tr("Hide Shorts in Home"), tr("No row of Shorts on Home"), "shorts" in s.homeHidden || s.calm) { b ->
+            set { it.copy(homeHidden = if (b) (it.homeHidden + "shorts").distinct() else it.homeHidden - "shorts") } } }
+        if (!app.platform.tv) r.row("focus", tr("Hide Shorts in Subscriptions")) { Toggle(tr("Hide Shorts in Subscriptions"), tr("No Shorts from the channels you follow"), s.hideShortsSubs || s.calm) { b -> set { it.copy(hideShortsSubs = b) } } }
         r.row("focus", tr("Hide videos with these words") + " filter block keyword mute words channel") {
             // a word per comma; a video whose title or channel has one is left out of every list but your own
             var text by remember { mutableStateOf(s.blockWords.joinToString(", ")) }

@@ -98,7 +98,7 @@ private fun tvTabs(app: AppState): List<TvTab> {
     return buildList {
         add(TvTab(Screen.Search(), tr("Search"), Sym.Search))
         add(TvTab(Screen.Home, tr("Home"), Sym.Home))
-        if (!app.noShorts) add(TvTab(Screen.Shorts, tr("Shorts"), Sym.Bolt))
+        if (!app.noShorts && !app.store.settings.value.hideShorts) add(TvTab(Screen.Shorts, tr("Shorts"), Sym.Bolt))
         add(TvTab(Screen.Subs, tr("Subscriptions"), Sym.Subscriptions))
         add(TvTab(Screen.Library, tr("Library"), Sym.VideoLibrary))
         if (!calm) {

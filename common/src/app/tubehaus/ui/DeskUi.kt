@@ -342,7 +342,7 @@ private fun GuideLine() = HorizontalDivider(Modifier.padding(vertical = 12.dp), 
 @Composable
 fun DeskShorts(app: AppState, edge: Dp) {
     val s = app.store.settings.value
-    if (s.hideShorts || s.calm || s.kids) return
+    if (s.calm || s.kids) return
     val list = rememberShortsRow(app)
     if (list.isEmpty()) return
     val c = MaterialTheme.colorScheme

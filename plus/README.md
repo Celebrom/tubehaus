@@ -1,0 +1,30 @@
+# TubeHaus+
+
+A personal variant of the [TubeHaus](https://github.com/biolend83/tubehaus) Android app. It lives on the
+`tubehaus-plus` branch, on top of the official `android-app` branch, and installs beside the official app
+(`app.tubehausplus`).
+
+## What is different
+
+- **Shorts**: a row of Shorts in Subscriptions, newest first, in the groups too. They are kept for 60 days, so
+  they stay while YouTube's RSS is down, and RSS is asked again after 15 minutes instead of an hour.
+- **Hide Shorts** hides only the Shorts tab. **Hide Shorts in Home** and **Hide Shorts in Subscriptions** are switches of their own.
+- **Starting tab**: Home, Subscriptions, Watch later or Library.
+- **Watch later** tab in the phone's bottom bar.
+- **Notifications**: one per video, only for the channels whose bell is on (Subscriptions → Manage), with a
+  Watch later button. `android/src/main/assets/bells.txt` can hold channel IDs to switch on once.
+- No offers of the official app's updates.
+
+## Build
+
+    docker build -t tubehaus-plus-build plus
+    docker run --rm -v "$PWD:/src" -w /src tubehaus-plus-build ./gradlew :android:testDebugUnitTest :android:assembleRelease -Parm64=true -Pplus=<n>
+
+Raise `<n>` with every release. Signing reads `TUBEHAUS_KEYSTORE`, `TUBEHAUS_KEYSTORE_PASSWORD` and
+`TUBEHAUS_KEY_ALIAS`; the key itself is not in this repository, and an update needs the same key.
+`android/src/main/jniLibs/arm64-v8a/libthv8.so` comes from the official 3.1.0 APK.
+
+## Bring in a new official version
+
+    git fetch https://github.com/biolend83/tubehaus.git android-app
+    git merge FETCH_HEAD

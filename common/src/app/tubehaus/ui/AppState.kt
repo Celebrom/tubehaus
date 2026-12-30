@@ -75,7 +75,7 @@ sealed interface Screen {
 }
 
 /** the screens a tab opens: going to one starts over from it (Music and Live are tabs at the top on phones) */
-val TABS = listOf(Screen.Home, Screen.Shorts, Screen.Subs, Screen.Library, Screen.Music) + TOP_TOPICS.map { Screen.Topic(it) }
+val TABS = listOf(Screen.Home, Screen.Shorts, Screen.Subs, Screen.Library, Screen.Music, Screen.Local("wl")) + TOP_TOPICS.map { Screen.Topic(it) }
 
 /** [parent]: the app's first window, when this is another one (a video opened with a middle click) */
 class AppState(val platform: Platform, val store: Store, private val parent: AppState? = null) {
@@ -100,8 +100,18 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
     internal val streamScope get() = first.scope
     /** F5: bumped to build the page again, which loads it afresh */
     val reload = androidx.compose.runtime.mutableIntStateOf(0)
-    val stack = mutableStateListOf<Screen>(if (store.settings.value.homeOff) Screen.Subs else Screen.Home)
-    private val homeRoot: Screen get() = if (store.settings.value.homeOff) Screen.Subs else Screen.Home
+    val stack = mutableStateListOf<Screen>(startScreen())
+    private val homeRoot: Screen get() = startScreen()
+    /** Settings → Starting tab; Back ends there too */
+    private fun startScreen(): Screen = store.settings.value.let { s ->
+        when {
+            s.startTab == "subs" -> Screen.Subs
+            s.startTab == "library" -> Screen.Library
+            s.startTab == "wl" -> Screen.Local("wl")
+            s.homeOff -> Screen.Subs
+            else -> Screen.Home
+        }
+    }
     val current: Screen get() = stack.last()
     val translations = CommentTranslations()
     init {
@@ -332,7 +342,8 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
     var shortsKeys: ((androidx.compose.ui.input.key.Key) -> Boolean)? = null
 
     /** Shorts are hidden everywhere: by their own switch or by calm mode */
-    val noShorts: Boolean get() = store.settings.value.let { it.calm || it.hideShorts }
+    /** no Shorts anywhere (calm mode, a child's profile); Hide Shorts alone takes away only their tab */
+    val noShorts: Boolean get() = store.settings.value.let { it.calm || it.kids }
 
     /** how the last page change went, for its animation: 1 forward, -1 back, 0 to a tab */
     var lastMove = 0

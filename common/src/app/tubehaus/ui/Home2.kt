@@ -114,7 +114,7 @@ fun HomeFeed(
 @Composable
 private fun TouchFeed(app: AppState, items: List<Item>, loading: Boolean, onEnd: suspend () -> Unit, hero: Boolean, header: @Composable () -> Unit, refresh: (suspend () -> Unit)?) {
     val s = app.store.settings.state.collectAsState().value
-    val show = "shorts" !in s.homeHidden && !s.hideShorts && !s.calm && !s.kids
+    val show = "shorts" !in s.homeHidden && !s.calm && !s.kids
     val videos = withoutShorts(items)
     // asked for here, not in the row: scrolled out of view and back it would come in anew and push the page down
     val shorts = if (show) rememberShortsRow(app) else emptyList()
@@ -423,7 +423,7 @@ internal fun rememberShortsRow(app: AppState): List<Video> {
 @Composable
 private fun ShortsShelf(app: AppState, edge: androidx.compose.ui.unit.Dp) {
     val s = app.store.settings.value
-    if (s.hideShorts || s.calm || s.kids) return
+    if (s.calm || s.kids) return
     ShortsRow(app, rememberShortsRow(app), edge)
 }
 

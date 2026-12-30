@@ -137,11 +137,12 @@ fun SubsScreen(app: AppState) {
         }
         return
     }
-    val base = items.filter { (!it.short || !app.noShorts) && it.channelId in shown }
+    val noShorts = app.noShorts || set.hideShortsSubs
+    val base = items.filter { (!it.short || !noShorts) && it.channelId in shown }
     // a group: its own short feed (unwatched, the last 7 days, every channel's newest first, at most 20)
-    val row = app.platform.touch && !app.platform.tv && !app.noShorts
+    val row = app.platform.touch && !app.platform.tv && !noShorts
     // a group has only two of the chips
-    val what = if (group != null && kind != "Shorts") "All" else kind
+    val what = if (group != null && kind != "Shorts" || noShorts && kind == "Shorts") "All" else kind
     val feed = if (group != null && what != "Shorts") groupFeed(if (row) base.filter { !it.short } else base, lib.hist.mapTo(HashSet()) { it.id }, app.store.settings.value.groupDays) else base
     // the row of pictures in the order YouTube keeps it: who uploaded last first; a dot for an unwatched upload of the last 3 days
     val watchedIds = remember(lib.hist) { lib.hist.mapTo(HashSet()) { it.id } }
@@ -152,7 +153,7 @@ fun SubsScreen(app: AppState) {
     }
     val strip = lib.subs.entries.filter { it.key in shown }
         .sortedWith(compareByDescending<Map.Entry<String, app.tubehaus.data.Sub>> { latest[it.key] ?: 0L }.thenByDescending { it.value.at }).toList()
-    val kinds = (if (group != null) listOf("All", "Shorts") else SUB_KINDS).filter { it != "Shorts" || !app.noShorts }
+    val kinds = (if (group != null) listOf("All", "Shorts") else SUB_KINDS).filter { it != "Shorts" || !noShorts }
     // the newest Shorts of these channels in a row, newest first; under All they are only there
     val shorts = if (row && what == "All" && only == null && words.isEmpty() && dates == null)
         base.filter { it.short && it.publishedAt > 0 }.sortedByDescending { it.publishedAt }.distinctBy { it.id }.take(30) else emptyList()
@@ -471,7 +472,7 @@ fun LibraryScreen(app: AppState) {
         item {
             RowGroup {
                 GroupRow(Sym.History.outline, tr("History"), videos(lib.hist.size)) { app.go(Screen.History) }
-                GroupRow(Sym.WatchLater.outline, tr("Watch later"), videos(lib.wl.size)) { app.go(Screen.Local("wl")) }
+                GroupRow(Sym.WatchLater.outline, tr("Watch later"), videos(lib.wl.size)) { app.goUnder(Screen.Library, Screen.Local("wl")) }
                 GroupRow(Sym.ThumbUp.outline, tr("Liked videos"), videos(lib.likes.size)) { app.go(Screen.Local("likes")) }
                 if (app.platform.canDownload) GroupRow(Sym.DownloadForOffline.outline, tr("Downloads"),
                     videos(saved.items.keys.count { it !in songs }) + if (busy > 0) " (+$busy)" else "") { app.go(Screen.Downloads) }
