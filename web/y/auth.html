@@ -47,6 +47,8 @@
   #codebtn:focus { border-color: var(--blue); outline: 3px solid var(--blue); outline-offset: 2px; }  /* seen from the sofa */
   #iv + .sso { margin-top: 16px; }
   .or { text-align: center; color: var(--fg2); font-size: 13px; margin: 16px 0 -6px; }
+  #switch.new { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }   /* TubeHaus+: someone new sees where to start */
+  #switch.new a { display: block; height: 44px; line-height: 42px; margin-top: 10px; border: 1px solid var(--blue); border-radius: 22px; font-weight: 600; }
   .guest { text-align: center; margin: 14px 0 0; font-size: 14px; }
   .guest a { color: #3ea6ff; text-decoration: none; }
   [hidden] { display: none !important; }
@@ -209,6 +211,7 @@
   });
   other.textContent = signup ? $t("로그인") : $t("계정 만들기");
   $("switch").append(signup ? $t("이미 계정이 있나요?") : $t("계정이 없나요?"), " ", other);
+  $("switch").classList.toggle("new", !signup);
   // HT_INVITE_ONLY: whether the invite still works is asked as soon as there is one (from the link, or typed in:
   // after a short pause, on leaving the field or on Enter), not only when the form is sent; while it doesn't, the
   // button looks off and the field says why. Only a hint: the sign-up checks the invite again
