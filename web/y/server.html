@@ -516,7 +516,16 @@
       $("f").onsubmit = (ev) => { ev.preventDefault(); adminPw = $("apw").value; settingsPage(); };
       return;
     }
-    box.innerHTML = `<h1>${$t("서버 설정")}</h1><p class="sub">${e.need === "owner" ? esc($t("서버 주인만 설정을 바꿀 수 있어요")) : esc(e.message)}</p><p><a href="/">${$t("돌아가기")}</a></p>`;
+    box.innerHTML = `<h1>${$t("서버 설정")}</h1><p class="sub">${e.need === "owner" ? esc($t("서버 주인만 설정을 바꿀 수 있어요")) : esc(e.message)}</p>${e.need === "owner" ? `<p class="hint" id="who"></p><button type="button" class="go" id="other">${$t("다른 계정 사용")}</button>` : ""}<p><a href="/">${$t("돌아가기")}</a></p>`;
+    // TubeHaus+: signed in here as someone else: say who, and a way to the owner's account and back to this page
+    if (e.need === "owner") {
+      fetch("/api/p/auth/me", { credentials: "same-origin" }).then((r) => r.json()).then((d) => { if (d.user) $("who").textContent = $t("Signed in as {0}", d.user); }).catch(() => { });
+      $("other").onclick = async () => {
+        $("other").disabled = true;
+        await fetch("/api/p/auth/logout", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => { });
+        location.replace("/login?r=" + encodeURIComponent("/y/server.html" + location.search));
+      };
+    }
   }
   });
 </script>
