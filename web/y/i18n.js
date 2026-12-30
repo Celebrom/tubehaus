@@ -39,7 +39,9 @@ document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
 // [ready], which the pages wait for before they start (no top-level await: older TV browsers, Chromium < 89, #106)
 let dict = LANG === "en" ? en : {};
 export const ready = LANG === "en" || LANG === "ko" ? Promise.resolve()
-  : import(`./lang/${LANG}.js`).then((m) => { dict = m.default; }, () => {});
+  : import(`./lang/${LANG}.js`).then((m) => { dict = m.default; }, () => {})
+    // TubeHaus+'s own words (plus-fr.js)
+    .then(() => LANG === "fr" && import("./plus-fr.js").then((m) => { dict = { ...m.default, ...dict }; }, () => {}));
 
 /** "언어 · Language" - the English word stays, so a wrong language can always be found again */
 export const langLabel = () => (LANG === "en" ? "Language" : $t("언어") + " · Language");

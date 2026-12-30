@@ -1,5 +1,6 @@
 // TubeHaus interface text: fr. Key = the Korean original.
 export default {
+ "방에 참여하려면 로그인이 필요해요": "Vous devez vous connecter pour participer à la salle",
  "추천 영상 언어": "Langues des recommandations",
  "모든 언어": "Toutes les langues",
  "언어를 알 수 없는 영상 숨기기": "Masquer les vidéos dont la langue est inconnue",
@@ -967,17 +968,10 @@ export default {
  "{0} 계정과 그 구독, 기록, 재생목록을 모두 지울까요? 되돌릴 수 없어요.": "Supprimer le compte {0} avec ses abonnements, son historique et ses playlists ? C’est irréversible.",
  "{0}의 비밀번호를 새로 정할까요? 모든 기기에서 로그아웃돼요.": "Définir un nouveau mot de passe pour {0} ? Le compte sera déconnecté sur tous les appareils.",
  "{0}을(를) 모든 기기에서 로그아웃시킬까요?": "Déconnecter {0} sur tous les appareils ?",
- "See all": "Tout voir",
- "See less": "Voir moins",
- "Starting tab": "Onglet de départ",
- "What TubeHaus opens on": "La page affichée à l'ouverture de TubeHaus",
- "No Shorts tab": "Pas d'onglet Shorts",
- "Hide Shorts in Home": "Masquer les Shorts dans l'accueil",
- "No row of Shorts on Home": "Pas de rangée Shorts dans l'accueil",
- "Hide Shorts in Subscriptions": "Masquer les Shorts dans Abonnements",
- "No Shorts from the channels you follow": "Pas de Shorts des chaînes que vous suivez",
- "Android app": "Application Android",
- "Download": "Télécharger",
- "Load ahead while scrolling": "Charger d'avance en défilant",
- "Rows made ready before they scroll in": "Rangées préparées avant d'arriver à l'écran",
+
+ "정보": "Infos",
+ "자세히": "Détails",
+ "속도": "Vitesse",
+ "설명 · 댓글 · 채널": "Description, commentaires et chaîne",
+ "설명이 없어요": "Aucune description",
 };

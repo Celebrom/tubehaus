@@ -1,5 +1,6 @@
 // TubeHaus interface text: pt. Key = the Korean original.
 export default {
+ "방에 참여하려면 로그인이 필요해요": "Você precisa entrar na conta para participar da sala",
  "추천 영상 언어": "Idiomas das recomendações",
  "모든 언어": "Todos os idiomas",
  "언어를 알 수 없는 영상 숨기기": "Ocultar vídeos com idioma desconhecido",
@@ -967,4 +968,10 @@ export default {
  "{0} 계정과 그 구독, 기록, 재생목록을 모두 지울까요? 되돌릴 수 없어요.": "Excluir a conta {0} com suas inscrições, histórico e playlists? Não dá para desfazer.",
  "{0}의 비밀번호를 새로 정할까요? 모든 기기에서 로그아웃돼요.": "Definir uma nova senha para {0}? A conta sairá de todos os dispositivos.",
  "{0}을(를) 모든 기기에서 로그아웃시킬까요?": "Encerrar a sessão de {0} em todos os dispositivos?",
+
+ "정보": "Info",
+ "자세히": "Detalhes",
+ "속도": "Velocidade",
+ "설명 · 댓글 · 채널": "Descrição, comentários e canal",
+ "설명이 없어요": "Sem descrição",
 };

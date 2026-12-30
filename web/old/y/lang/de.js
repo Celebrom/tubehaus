@@ -1,4 +1,5 @@
 var stdin_default = {
+  "방에 참여하려면 로그인이 필요해요": "Du musst dich anmelden, um am Raum teilzunehmen",
   "추천 영상 언어": "Sprachen für Empfehlungen",
   "모든 언어": "Alle Sprachen",
   "언어를 알 수 없는 영상 숨기기": "Videos mit unbekannter Sprache ausblenden",
@@ -965,7 +966,12 @@ var stdin_default = {
   "없는 계정 이름": "Unbekannter Kontoname",
   "{0} 계정과 그 구독, 기록, 재생목록을 모두 지울까요? 되돌릴 수 없어요.": "Konto {0} mit Abos, Verlauf und Playlists löschen? Das lässt sich nicht rückgängig machen.",
   "{0}의 비밀번호를 새로 정할까요? 모든 기기에서 로그아웃돼요.": "Neues Passwort für {0} setzen? Das Konto wird auf allen Geräten abgemeldet.",
-  "{0}을(를) 모든 기기에서 로그아웃시킬까요?": "{0} auf allen Geräten abmelden?"
+  "{0}을(를) 모든 기기에서 로그아웃시킬까요?": "{0} auf allen Geräten abmelden?",
+  "정보": "Info",
+  "자세히": "Details",
+  "속도": "Tempo",
+  "설명 · 댓글 · 채널": "Beschreibung, Kommentare und Kanal",
+  "설명이 없어요": "Keine Beschreibung"
 };
 export {
   stdin_default as default
