@@ -131,8 +131,11 @@ fun HistoryScreen(app: AppState) {
         out.toList()
     }
     val c = MaterialTheme.colorScheme
+    val rowsState = rememberLazyListState()
+    val videos = remember(list) { list.map { it.video() } }
+    LoadAhead(app, videos, { "v:" + it.id }) { rowsState.layoutInfo.visibleItemsInfo.map { it.key } }
     Narrow {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), rowsState, contentPadding = PaddingValues(bottom = 24.dp)) {
             // a TV's page has its name above already
             if (!app.platform.tv) item(key = "title") {
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {

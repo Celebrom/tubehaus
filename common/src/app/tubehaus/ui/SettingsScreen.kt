@@ -85,6 +85,7 @@ const val VERSION = "3.1.0"
 private class Cat(val key: String, val icon: Symbol, val title: String, val sub: String)
 
 private fun cats(app: AppState) = listOfNotNull(
+    Cat("plus", Sym.Add, "TubeHaus+", "Starting tab, Shorts, loading ahead, notifications"),
     Cat("display", Sym.Palette, "Display & theme", "Theme, text size, tabs"),
     Cat("language", Sym.Language, "Language & region", "The app's language, the region of videos"),
     Cat("player", Sym.PlayCircle, "Player & playback", "Speed, autoplay, captions, background play"),
@@ -104,13 +105,13 @@ private fun cats(app: AppState) = listOfNotNull(
 fun catTitleOf(key: String) = catTitle(key)
 
 private fun catIcon(key: String): Symbol = when (key) {
-    "display" -> Sym.Palette; "language" -> Sym.Language; "player" -> Sym.PlayCircle; "quality" -> Sym.HighQuality
+    "plus" -> Sym.Add; "display" -> Sym.Palette; "language" -> Sym.Language; "player" -> Sym.PlayCircle; "quality" -> Sym.HighQuality
     "music" -> Sym.Music; "focus" -> Sym.Feed; "integrations" -> Sym.Extension; "wellbeing" -> Sym.Wellbeing
     "data" -> Sym.Database; "home" -> Sym.Home; "system" -> Sym.Tune; else -> Sym.Info
 }
 
 private fun catTitle(key: String): String = when (key) {
-    "display" -> tr("Display & theme"); "language" -> tr("Language & region"); "player" -> tr("Player & playback")
+    "plus" -> "TubeHaus+"; "display" -> tr("Display & theme"); "language" -> tr("Language & region"); "player" -> tr("Player & playback")
     "quality" -> tr("Quality"); "music" -> tr("Music"); "focus" -> tr("Feeds & focus"); "home" -> tr("Home page"); "integrations" -> tr("Integrations")
     "wellbeing" -> tr("Wellbeing"); "data" -> tr("Your data"); "system" -> tr("System"); "about" -> tr("About"); else -> tr("Settings")
 }
@@ -379,6 +380,24 @@ private fun SettingsRows(
     LazyColumn(modifier, state = list, contentPadding = PaddingValues(bottom = 24.dp)) {
         head()
         val r = Rows(this, cat, q, app.platform.tv, top, starts)
+        // ------------------------------------------------------------------ TubeHaus+: what this version adds, in one place
+        if (!app.platform.tv) r.row("plus", tr("Starting tab") + " start open default home subscriptions library") {
+            Seg(tr("Starting tab"), s.startTab, listOf("" to tr("Home"), "subs" to tr("Subscriptions"), "wl" to tr("Watch later"), "library" to tr("Library"))) { c -> set { it.copy(startTab = c) } }
+        }
+        r.row("plus", tr("Hide Shorts")) { Toggle(tr("Hide Shorts"), tr("No Shorts tab"), s.hideShorts || s.calm) { b -> set { it.copy(hideShorts = b) } } }
+        // the same switch as Home page → Shorts row, turned round
+        if (!app.platform.tv) r.row("plus", tr("Hide Shorts in Home")) { Toggle(tr("Hide Shorts in Home"), tr("No row of Shorts on Home"), "shorts" in s.homeHidden || s.calm) { b ->
+            set { it.copy(homeHidden = if (b) (it.homeHidden + "shorts").distinct() else it.homeHidden - "shorts") } } }
+        if (!app.platform.tv) r.row("plus", tr("Hide Shorts in Subscriptions")) { Toggle(tr("Hide Shorts in Subscriptions"), tr("No Shorts from the channels you follow"), s.hideShortsSubs || s.calm) { b -> set { it.copy(hideShortsSubs = b) } } }
+        if (!app.platform.tv) r.row("plus", tr("Load ahead while scrolling") + " preload render pictures thumbnails scroll fast") {
+            Seg(tr("Load ahead while scrolling"), "${s.loadAhead}", listOf("0" to tr("Off"), "5" to "5", "10" to "10", "20" to "20", "30" to "30")) { c -> set { it.copy(loadAhead = c.toInt()) } }
+        }
+        if (app.platform.notifiesUploads) r.row("plus", tr("New video notifications") + " notification upload subscriptions alert") {
+            Toggle(tr("New video notifications"), tr("A notification when a channel you follow uploads, also while TubeHaus is closed"), s.uploadAlerts) { b -> set { it.copy(uploadAlerts = b) } }
+        }
+        if (app.platform.notifiesUploads) r.row("plus", tr("Channels that notify") + " bell notification subscriptions alert") {
+            SItem(tr("Channels that notify"), tr("Switch on the bell beside a channel")) { app.go(Screen.ManageSubs) }
+        }
         // ------------------------------------------------------------------ display
         run {
             val themes = listOf("0" to tr("Follow the system"), "1" to tr("Light"), "2" to tr("Dark"), "3" to tr("Black (AMOLED)")) +
@@ -737,28 +756,16 @@ private fun SettingsRows(
         r.row("focus", tr("Hide members-only videos") + " member paid join") {
             Toggle(tr("Hide members-only videos"), tr("Videos only a channel's paying members can watch are left out of lists. They don't play in TubeHaus"), s.hideMembers) { b -> set { it.copy(hideMembers = b) } }
         }
-        if (!app.platform.tv) r.row("focus", tr("Starting tab") + " start open default home subscriptions library") {
-            Seg(tr("Starting tab"), s.startTab, listOf("" to tr("Home"), "subs" to tr("Subscriptions"), "wl" to tr("Watch later"), "library" to tr("Library"))) { c -> set { it.copy(startTab = c) } }
-        }
         if (!s.homeOff) r.row("focus", tr("Home opens on") + " home start default chip discover new") {
             Seg(tr("Home opens on"), "${s.homeStart}", listOf("0" to tr("All"), "2" to tr("New to you"), "1" to tr("Discover"))) { c -> set { it.copy(homeStart = c.toInt()) } }
         }
         r.row("focus", tr("Turn off the home feed")) { Toggle(tr("Turn off the home feed"), tr("Home becomes a search page"), s.homeOff) { b -> set { it.copy(homeOff = b) } } }
         r.row("focus", tr("Fade watched videos")) { Toggle(tr("Fade watched videos"), tr("In Subscriptions, videos you've watched are drawn faded"), s.dimWatched) { b -> set { it.copy(dimWatched = b, hideWatched = it.hideWatched && !b) } } }
         r.row("focus", tr("Group feeds: last 30 days")) { Toggle(tr("Group feeds: last 30 days"), tr("A subscription group shows the last 30 days instead of 7"), s.groupDays >= 30) { b -> set { it.copy(groupDays = if (b) 30 else 7) } } }
-        // a phone or tablet: by the bell, as there is no System section (no tray)
-        if (app.platform.notifiesUploads) r.row("focus", tr("New video notifications") + " notification upload subscriptions alert") {
-            Toggle(tr("New video notifications"), tr("A notification when a channel you follow uploads, also while TubeHaus is closed"), s.uploadAlerts) { b -> set { it.copy(uploadAlerts = b) } }
-        }
         r.row("focus", tr("Hide the notification bell")) { Toggle(tr("Hide the notification bell"), tr("No count of new videos at the top"), s.bellOff) { b -> set { it.copy(bellOff = b) } } }
         r.row("focus", tr("Turn off the subscription feed")) { Toggle(tr("Turn off the subscription feed"), tr("Subscriptions shows your channels, not their new videos"), s.subsFeedOff) { b -> set { it.copy(subsFeedOff = b) } } }
         r.row("focus", tr("Only my groups in Subscriptions")) { Toggle(tr("Only my groups in Subscriptions"), tr("With subscription groups: no \"All\" tab, just the groups"), s.subsHideAll) { b -> set { it.copy(subsHideAll = b) } } }
         r.row("focus", tr("Shorts from the same channel")) { Toggle(tr("Shorts from the same channel"), tr("A Short opened on a channel goes on with that channel's Shorts"), s.shortsSameChannel) { b -> set { it.copy(shortsSameChannel = b) } } }
-        r.row("focus", tr("Hide Shorts")) { Toggle(tr("Hide Shorts"), tr("No Shorts tab"), s.hideShorts || s.calm) { b -> set { it.copy(hideShorts = b) } } }
-        // the same switch as Home page → Shorts row, turned round
-        if (!app.platform.tv) r.row("focus", tr("Hide Shorts in Home")) { Toggle(tr("Hide Shorts in Home"), tr("No row of Shorts on Home"), "shorts" in s.homeHidden || s.calm) { b ->
-            set { it.copy(homeHidden = if (b) (it.homeHidden + "shorts").distinct() else it.homeHidden - "shorts") } } }
-        if (!app.platform.tv) r.row("focus", tr("Hide Shorts in Subscriptions")) { Toggle(tr("Hide Shorts in Subscriptions"), tr("No Shorts from the channels you follow"), s.hideShortsSubs || s.calm) { b -> set { it.copy(hideShortsSubs = b) } } }
         r.row("focus", tr("Hide videos with these words") + " filter block keyword mute words channel") {
             // a word per comma; a video whose title or channel has one is left out of every list but your own
             var text by remember { mutableStateOf(s.blockWords.joinToString(", ")) }

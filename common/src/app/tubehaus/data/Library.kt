@@ -293,6 +293,8 @@ data class Settings(
     val hideShorts: Boolean = false,
     /** TubeHaus+: no Shorts in Subscriptions */
     val hideShortsSubs: Boolean = false,
+    /** TubeHaus+: how many coming videos of a list have their pictures ready before they scroll in (0: off) */
+    val loadAhead: Int = 10,
     /** TubeHaus+: the tab the app opens on: "" = Home, "subs", "wl", "library" */
     val startTab: String = "",
     val hideRelated: Boolean = false,

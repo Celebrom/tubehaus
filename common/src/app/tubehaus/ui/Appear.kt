@@ -55,6 +55,8 @@ object Moving {
     @kotlin.concurrent.Volatile var level = 0
     /** the decorations: only at full */
     val extras get() = level == 0
+    /** TubeHaus+: with Load ahead on, a card scrolled to is simply there; only the ones a page opens with rise in */
+    @kotlin.concurrent.Volatile var ahead = false
     /** anything at all */
     val any get() = level < 2
 }

@@ -258,13 +258,15 @@ fun ItemGrid(
         // the next page is asked for 4 rows before the end, so a wide grid doesn't stop at its last row (#546),
         // and at most one page ahead: the early ask waits until the newest page has come into view
         val askedAt = remember(state) { intArrayOf(0) }
-        LaunchedEffect(state, items.size) {
+        // Load ahead: the next page too is asked for that much earlier
+        val ahead = if (app.platform.tv) 0 else app.store.settings.state.collectAsState().value.loadAhead
+        LaunchedEffect(state, items.size, ahead) {
             snapshotFlow { state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last ->
                 val info = state.layoutInfo
                 val total = info.totalItemsCount
                 val lastRow = info.visibleItemsInfo.lastOrNull()?.row ?: 0
                 val cols = info.visibleItemsInfo.count { it.row == lastRow }.coerceAtLeast(1)
-                val early = last >= total - maxOf(4, cols * 4) && last >= askedAt[0]
+                val early = last >= total - maxOf(4, cols * 4, ahead) && last >= askedAt[0]
                 if (early || last >= total - 4) { askedAt[0] = total; scope.launch { onEnd() } }
             }
         }
@@ -277,6 +279,7 @@ fun ItemGrid(
     val words = app.store.settings.state.collectAsState().value.blockWords
     val slop = aiSlopSet(app)
     val list = items.distinctBy { it.id }.filter { own || !(it is Video && (it.id in dismissed || hideWatched && seenToEnd(pos[it.id]) || noMembers && it.members || blockedBy(words, it) || it.channelId in slop)) }
+    LoadAhead(app, list) { state.layoutInfo.visibleItemsInfo.map { it.key } }
     // TV: the first card takes the remote's focus when the list arrives, so the arrows work at once
     val tv = LocalPlatform.current.tv
     val first = remember { FocusRequester() }

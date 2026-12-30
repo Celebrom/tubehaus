@@ -870,7 +870,9 @@ fun LocalListScreen(app: AppState, key: String) {
             }
         }
     }
-    SplitList({ header(true) }) { inList -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = if (inList) 0.dp else 8.dp)) {
+    val rowsState = rememberLazyListState()
+    LoadAhead(app, videos) { rowsState.layoutInfo.visibleItemsInfo.map { it.key } }
+    SplitList({ header(true) }) { inList -> LazyColumn(Modifier.fillMaxSize(), rowsState, contentPadding = PaddingValues(top = if (inList) 0.dp else 8.dp)) {
         if (inList) item { header(false) }
         if (all.size > 8) item {
             OutlinedTextField(

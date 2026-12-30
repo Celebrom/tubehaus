@@ -300,7 +300,7 @@ fun Modifier.arrive(key: Any, order: Int, seen: MutableSet<Any>): Modifier {
     if (!fresh) return this
     // with a mouse, only the cards the page opens with come in this way; the ones the wheel brings are simply
     // there, as on a web page (cards rising under a turning wheel looked like a phone)
-    if (!platform.touch) {
+    if (!platform.touch || Moving.ahead) {
         val start = seen.firstNotNullOfOrNull { it as? ArriveStart }?.at ?: 0L
         if (remember(key) { Sys.nowMs() - start } > ARRIVE_FIRST_MS) return this
     }
