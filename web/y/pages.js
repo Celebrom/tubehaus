@@ -1,5 +1,5 @@
 // List pages: home, search, channel, playlist, subscriptions, history, you, trending, settings
-import { $, $$, el, esc, icon, api, lib, settings, local, toast, incognito, fmtTime, fmtViews, ago, thumb, normVideo, pickThumb, localUrl, safeHtml, linkify, dropCache, PUBLIC, INSTANCE_PUBLIC, GUEST, signOut, localLibrary, IPHONE, IPAD, siteName, KEEP, kept, modeReady, SERVER_SETTINGS, SERVER_VERSION, STREAM_SERVERS, releaseUrl } from "./util.js";
+import { $, $$, el, esc, icon, api, androidApp, APP_FILE, lib, settings, local, toast, incognito, fmtTime, fmtViews, ago, thumb, normVideo, pickThumb, localUrl, safeHtml, linkify, dropCache, PUBLIC, INSTANCE_PUBLIC, GUEST, signOut, localLibrary, IPHONE, IPAD, siteName, KEEP, kept, modeReady, SERVER_SETTINGS, SERVER_VERSION, STREAM_SERVERS, releaseUrl } from "./util.js";
 import { state, card, metaLine, chAvatar, channelCard, playlistCard, norm, remember, known, fillProgress, clearWatchedCache, infinite, avatar, subBtn, isSub, navigate, popup, mi, videoMenu, dialog, loadLib, setList, pageCleanup, renderGuideSubs, blockChannel, hideVideos, hideImported, hiddenSettled, confirmDialog, refresh } from "./core.js";
 import { SB_CATS } from "./player.js";
 import { SPEEDS } from "./speed.js";
@@ -1174,7 +1174,8 @@ export function settingsPage(page) {
       ${tog("hideShorts", $t("쇼츠 숨기기"), $t("No Shorts tab"))}
       ${hide("homeShorts", $t("Hide Shorts in Home"), $t("No row of Shorts on Home"))}
       ${tog("hideShortsSubs", $t("Hide Shorts in Subscriptions"), $t("No Shorts from the channels you follow"))}
-      ${row($t("Load ahead while scrolling"), seg("loadAhead", [[0, $t("끄기")], [5, "5"], [10, "10"], [20, "20"], [30, "30"]]), $t("Rows made ready before they scroll in"), "wide")}`],
+      ${row($t("Load ahead while scrolling"), seg("loadAhead", [[0, $t("끄기")], [5, "5"], [10, "10"], [20, "20"], [30, "30"]]), $t("Rows made ready before they scroll in"), "wide")}
+      <div class="sx-row sx-app" hidden></div>`],
     ["look", "dark", $t("모양"), `
       ${row(langLabel(), sel("lang", [["auto", $t("자동 (브라우저 언어)")], ...LANGS]))}
       ${row($t("테마"), seg("theme", [["system", $t("기기 테마 사용"), "tune"], ["light", $t("밝은 테마"), "sun"], ["dark", $t("어두운 테마"), "dark"], ["spatial", $t("유리 테마"), "sparkle"], ["spatial-light", $t("밝은 유리 테마"), "sparkle"]]), "", "wide")}
@@ -1458,6 +1459,13 @@ export function settingsPage(page) {
       };
     };
   }).catch(() => { });
+  // the Android app, when this server has it (y/app/, put there by hand)
+  androidApp().then((app) => {
+    const box = $(".sx-app", page);
+    if (!app || !box) return;
+    box.innerHTML = `<span class="sx-tx"><b>${$t("Android app")}</b><small>TubeHaus+ ${esc(app.version)}</small></span><a class="pill ghost" href="${APP_FILE}" download>${$t("Download")}</a>`;
+    box.hidden = false;
+  });
   $(".sx-sound", page).onclick = async () => (await import("./soundui.js")).soundDialog();
   $(".simp", page).onclick = () => $(".simpfile", page).click();
   $(".simpfile", page).onchange = (e) => { const f = [...e.target.files]; e.target.value = ""; importFiles(f); };   // the same file again is a change too

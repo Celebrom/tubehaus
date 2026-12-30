@@ -229,6 +229,10 @@ export let SERVER_MAX_H = Infinity;     // the operator's quality cap (HT_MAX_HE
 // the instance's own name (HT_NAME) and extra menu links (HT_LINKS)
 let NAME = "";
 export let LINKS = [];
+// TubeHaus+: the Android app this server hands out (y/app/app.json says which version); null when it has none
+export const APP_FILE = "/y/app/TubeHausPlus.apk";
+let appAsked;
+export const androidApp = () => (appAsked ||= fetch("/y/app/app.json").then((r) => (r.ok ? r.json() : null)).then((a) => (a?.version ? a : null)).catch(() => null));
 export let LOGO = "";   // HT_LOGO: the instance's own picture in place of the house
 // the server's live-caption engines (health), e.g. ["whisper", "sensevoice"]: one track each on a live stream
 export let LIVE_CC_ENGINES = [];

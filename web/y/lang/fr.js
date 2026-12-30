@@ -976,6 +976,8 @@ export default {
  "No row of Shorts on Home": "Pas de rangée Shorts dans l'accueil",
  "Hide Shorts in Subscriptions": "Masquer les Shorts dans Abonnements",
  "No Shorts from the channels you follow": "Pas de Shorts des chaînes que vous suivez",
+ "Android app": "Application Android",
+ "Download": "Télécharger",
  "Load ahead while scrolling": "Charger d'avance en défilant",
  "Rows made ready before they scroll in": "Rangées préparées avant d'arriver à l'écran",
 };

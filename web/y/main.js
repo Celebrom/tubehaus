@@ -1,5 +1,5 @@
 // Entry point: header (search, notifications, account), side menu, routes, global shortcuts
-import { $, $$, esc, icon, api, lib, settings, local, toast, thumb, normVideo, ago, modeReady, siteName, pickName, LINKS, LOGO, SERVER_VERSION, releaseUrl, GUEST, toGate, incognito } from "./util.js";
+import { $, $$, esc, icon, api, lib, settings, local, toast, thumb, normVideo, ago, modeReady, siteName, pickName, LINKS, androidApp, APP_FILE, LOGO, SERVER_VERSION, releaseUrl, GUEST, toGate, incognito } from "./util.js";
 import { dialog } from "./core.js";
 import { libAll, musicLists } from "./locallib.js";
 import { player, routes, state, loadLib, navigate, render, renderGuideSubs, popup, mi, keysDialog, initCardHover, initLoadAhead, markRestore, saveScroll, known, remember, videoMenu, pageCleanup } from "./core.js";
@@ -46,6 +46,16 @@ modeReady.then(() => {
     v.textContent = "TubeHaus v" + SERVER_VERSION;
     document.getElementById("guide")?.append(v);
   }
+  androidApp().then((app) => {
+    const set = document.querySelector('#guide [data-r="settings"]');
+    if (!app || !set) return;
+    const a = document.createElement("a");
+    a.className = "gi";
+    a.href = APP_FILE;
+    a.download = "";
+    a.innerHTML = `${icon("download", "duo")}<span>${esc($t("Android app"))}</span>`;
+    set.after(a);
+  });
   if (!LINKS.length) return;
   const sec = document.createElement("div");
   sec.className = "g-sec g-links";
