@@ -139,6 +139,36 @@ def _with_shorts(cid, out):
                   if e.get("short") and e["id"] not in ids and e["published"] > since]
 
 
+_SHORTS_ASK = {"left": 0}    # channels whose Shorts tab is read, per refresh
+_shorts_at = {}              # channel id -> when its Shorts tab was read last
+_shorts_date = {}            # a Short's id -> its date, for those too old to be kept in the feed
+
+
+def _tab_shorts(cid):
+    """TubeHaus+: while RSS is down, the channel's newest Shorts from its Shorts tab. The tab has no exact dates:
+    each new Short's own page is asked, once. A few channels per refresh, each at most every 6 hours"""
+    now = time.time()
+    if _SHORTS_ASK["left"] <= 0 or now - _shorts_at.get(cid, 0) < 6 * 3600:
+        return []
+    _SHORTS_ASK["left"] -= 1
+    _shorts_at[cid] = now
+    have, out = {e["id"] for e in yt_feed["items"].get(cid) or []}, []
+    try:
+        for v in (json.loads(_inv(f"/api/v1/channels/{cid}/shorts", 20)).get("videos") or [])[:4]:
+            vid = v.get("videoId")
+            if not vid or vid in have:
+                continue
+            if vid not in _shorts_date:
+                _shorts_date[vid] = int(json.loads(_inv(f"/api/v1/videos/{vid}", 20)).get("published") or 0)
+            if _shorts_date[vid] <= now - SHORTS_KEPT:
+                break                # newest first: the rest are older still
+            out.append({"id": vid, "title": v.get("title") or "", "author": v.get("author") or "", "authorId": cid,
+                        "published": _shorts_date[vid], "views": v.get("viewCount"), "short": True})
+    except Exception as ex:
+        log("ytfeed", f"{cid} shorts FAIL {repr(ex)[:100]}")
+    return out
+
+
 @ch_unkept
 def yt_feed_one(cid):
     if CH_GONE.get(cid, 0) > time.time():
@@ -166,7 +196,7 @@ def yt_feed_one(cid):
         got = yt_feed_channel_page(cid)
         if got is not None:
             _feed_lengths(cid, got)
-            yt_feed["items"][cid] = _with_shorts(cid, got)
+            yt_feed["items"][cid] = _with_shorts(cid, got + _tab_shorts(cid))
         elif gone:
             # a deleted or closed channel: asked again in a day, not every 15 minutes
             CH_GONE[cid] = time.time() + 86400

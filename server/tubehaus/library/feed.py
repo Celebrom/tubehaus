@@ -22,7 +22,7 @@ from ..youtube.search_channels import CH_TTL, ch_unkept, eng_ch_cache, eng_ch_ch
 from ..youtube.playlists_comments import eng_pl_heads, eng_trend
 from ..youtube.trending_cache import eng_api_now
 from ..streams.googlevideo import _gv_idle
-from ..youtube.replayed_dearrow import CH_GONE, _FEED_ASK, yt_feed_one
+from ..youtube.replayed_dearrow import CH_GONE, _FEED_ASK, _SHORTS_ASK, yt_feed_one
 
 # ---------- live now: RSS lists a channel's 15 newest uploads, so a stream that began hours or days ago
 # (a 24/7 radio, a news channel's live desk) is not in it, and one that is shows as a plain upload (#237).
@@ -243,6 +243,7 @@ def yt_feed_refresh():
             gens = live_gens(subs)   # with the list: a channel unsubscribed during the refresh stays dropped
         from concurrent.futures import ThreadPoolExecutor
         _FEED_ASK["left"] = 300
+        _SHORTS_ASK["left"] = 60
         with ThreadPoolExecutor(6) as ex:
             list(ex.map(yt_feed_one, random.sample(subs, len(subs))))
             yt_feed_lives(subs, ex, gens)
