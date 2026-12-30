@@ -397,6 +397,7 @@ object Profiles {
 /** New uploads of every subscription, from their RSS feeds (fast, no API quota, no account). */
 private const val LIVE_ASK_MAX = 20
 private const val SHORTS_DAYS = 60
+private const val FEED_KEPT = 600
 private const val LIVE_PER_CHANNEL = 3
 
 /**
@@ -412,6 +413,8 @@ class Feed(
     private val readShorts: suspend () -> List<Video> = { emptyList() },
     /** where the subscriptions' Shorts are kept between starts: YouTube's RSS, the only list with their dates, is often down */
     private val shortsFile: okio.Path? = null,
+    /** where the newest videos of the last full read are kept, for Subscriptions to show at once when the app opens */
+    private val feedFile: okio.Path? = null,
 ) {
     private val cache = Sys.concurrentMap<String, Pair<Long, List<Video>>>()
     @Volatile var updated = 0L
@@ -432,6 +435,29 @@ class Feed(
             shortsFile?.writeText(app.tubehaus.data.storeJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(app.tubehaus.data.Meta.serializer()), all.map { it.meta() }))
         }
     }
+    /** the last full read's newest videos, no Shorts (those are in [known]); null: the file isn't read yet */
+    @Volatile private var kept: List<Video>? = null
+    private fun kept(): List<Video> = kept ?: runCatching {
+        feedFile?.readTextOrNull()?.let { app.tubehaus.data.storeJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(app.tubehaus.data.Meta.serializer()), it) }
+    }.getOrNull().orEmpty().map { it.video() }.also { kept = it }
+    private fun keep(all: List<Video>) {
+        val old = kept()
+        // live now is only true now: it isn't kept
+        val top = all.filter { !it.short && !it.live && it.publishedAt > 0 }.sortedByDescending { it.publishedAt }.distinctBy { it.id }.take(FEED_KEPT)
+        if (top.isEmpty()) return
+        kept = top
+        if (feedFile != null && top.map { it.id } != old.map { it.id }) runCatching {
+            feedFile?.writeText(app.tubehaus.data.storeJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(app.tubehaus.data.Meta.serializer()), top.map { it.meta() }))
+        }
+    }
+
+    /** what Subscriptions shows while a read is under way: this session's last one, or the one kept from before the app closed */
+    fun last(): List<Video> = cached().ifEmpty {
+        val subs = store.lib.value.subs
+        withShorts(kept().filter { it.channelId in subs }, subs.keys).sortedByDescending { it.publishedAt }
+            .map { v -> if (v.avatar.isEmpty()) v.copy(avatar = subs[v.channelId]?.thumb ?: "") else v }
+    }
+
     private fun withShorts(mine: List<Video>, cids: Set<String>): List<Video> {
         val have = mine.mapTo(HashSet()) { it.id }
         return mine + known().values.filter { it.channelId in cids && have.add(it.id) }
@@ -485,7 +511,11 @@ class Feed(
         if (!weak || !first) lives(subs.keys.toList(), gate)
         if (run == mine) updated = now()
         Lengths.feedRead()
-        return withLive(withShorts(lists.flatten(), subs.keys).sortedByDescending { it.publishedAt }, subs.keys).map { v ->
+        // a channel that gave nothing this time (YouTube didn't answer) keeps the videos it had
+        val silent = subs.keys.toList().zip(lists).filter { it.second.isEmpty() }.mapTo(HashSet()) { it.first }
+        val read = lists.flatten() + (if (silent.isEmpty()) emptyList() else kept().filter { it.channelId in silent })
+        if (run == mine) keep(read)
+        return withLive(withShorts(read, subs.keys).sortedByDescending { it.publishedAt }, subs.keys).map { v ->
             // the feed has no avatar; the subscription remembers one
             if (v.avatar.isEmpty()) v.copy(avatar = subs[v.channelId]?.thumb ?: "") else v
         }

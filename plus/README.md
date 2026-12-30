@@ -6,6 +6,7 @@ A personal variant of the [TubeHaus](https://github.com/biolend83/tubehaus) Andr
 
 ## What is different
 
+- Subscriptions shows its last list at once when the app opens, while the new videos load.
 - **Shorts**: a row of Shorts in Subscriptions, newest first, in the groups too. They are kept for 60 days, so
   they stay while YouTube's RSS is down, and RSS is asked again after 15 minutes instead of an hour.
 - **Hide Shorts** hides only the Shorts tab. **Hide Shorts in Home** and **Hide Shorts in Subscriptions** are switches of their own.

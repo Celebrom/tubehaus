@@ -72,7 +72,7 @@ fun SubsScreen(app: AppState) {
     val lib by app.store.lib.state.collectAsState()
     if (!online(app) && app.platform.canDownload && lib.subs.isNotEmpty()) { OfflineFeed(app, lib.subs.keys); return }
     val scope = rememberQuietScope()
-    var items by remember { mutableStateOf(app.feed.cached().filter { it.channelId in lib.subs }) }
+    var items by remember { mutableStateOf(app.feed.last().filter { it.channelId in lib.subs }) }
     var loading by remember { mutableStateOf(false) }
     suspend fun load(force: Boolean) {
         loading = true
