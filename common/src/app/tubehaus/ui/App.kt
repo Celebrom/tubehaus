@@ -246,8 +246,6 @@ fun App(app: AppState) {
                     if (app.casting.picking) CastDialog(app)
                     app.whatsNew?.let { WhatsNewDialog(app, it) }
                     // first thing on opening (after the first-run pages), then once a month
-                    var kofi by remember { mutableStateOf(kofiDue(settings)) }
-                    if (kofi && app.whatsNew == null && app.update == null) KofiDialog(app) { kofi = false }
                     app.reminder?.let { ReminderDialog(app, it) }
                     app.importAsk?.let { ImportAskDialog(it) }
                     if (app.discord) DiscordDialog(app)

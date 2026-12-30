@@ -16,6 +16,7 @@ A personal variant of the [TubeHaus](https://github.com/biolend83/tubehaus) Andr
 - **Notifications**: one per video, only for the channels whose bell is on (Subscriptions → Manage), with a
   Watch later button. `android/src/main/assets/bells.txt` can hold channel IDs to switch on once.
 - All of these settings are in one section, **Settings → TubeHaus+**.
+- No "Support TubeHaus" popup (the link stays in Settings → About).
 - No offers of the official app's updates.
 
 ## Build
