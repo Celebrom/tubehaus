@@ -39,6 +39,11 @@ interface Platform {
     val notifiesUploads: Boolean get() = false
     /** TubeHaus+: the server address this copy was built with, already typed in where one is asked for; "" for none */
     val presetServer: String get() = ""
+    /** TubeHaus+: the extra headers [presetServer] wants (its proxy's key), "Name: value" lines; sent to it alone */
+    val presetHeaders: String get() = ""
+    /** TubeHaus+: this copy's own version ("3.1.0-plus12") and its number, which only grows; "" and 0 elsewhere */
+    val buildName: String get() = ""
+    val buildNumber: Int get() = 0
     val player: VideoPlayer
     /** a picture request whose pixels code can read (Android draws to the GPU by default, which software canvases refuse) */
     fun readableImage(b: coil3.request.ImageRequest.Builder): coil3.request.ImageRequest.Builder = b

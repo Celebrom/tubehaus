@@ -4,6 +4,7 @@ import app.tubehaus.ui.Quiet
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import coil3.request.allowHardware
+import app.tubehaus.engine.ServerVideo
 import app.tubehaus.engine.JsSabr
 import app.tubehaus.engine.Fallback
 import app.tubehaus.engine.YouTube
@@ -66,13 +67,17 @@ class TubeApp : Application() {
             before?.uncaughtException(t, e)
         }
         // the household's AI, filled in once where none is set
-        runCatching {
-            val ai = platform.preset["aiUrl"].orEmpty()
-            val settings = state.store.settings
-            if (ai.isNotEmpty() && settings.value.aiSeed != ai) settings.update {
-                if (it.aiUrl.isBlank()) it.copy(aiSeed = ai, aiUrl = ai, aiModel = it.aiModel.ifBlank { platform.preset["aiModel"].orEmpty() }) else it.copy(aiSeed = ai)
+        // (only on a device that reaches it: elsewhere Ask AI would be there and never answer)
+        val ai = platform.preset["aiUrl"].orEmpty()
+        if (ai.isNotEmpty() && state.store.settings.value.aiSeed != ai) Thread {
+            runCatching {
+                val quick = Net.client.newBuilder().callTimeout(6, java.util.concurrent.TimeUnit.SECONDS).build()
+                if (!quick.newCall(Request.Builder().url("$ai/models").build()).execute().use { it.isSuccessful }) return@runCatching
+                state.store.settings.update {
+                    if (it.aiUrl.isBlank()) it.copy(aiSeed = ai, aiUrl = ai, aiModel = it.aiModel.ifBlank { platform.preset["aiModel"].orEmpty() }) else it.copy(aiSeed = ai)
+                }
             }
-        }
+        }.start()
         // new video notifications, also while TubeHaus is closed (not on a TV)
         if (!platform.tv) runCatching { UploadAlerts.schedule(this) }
     }
@@ -86,12 +91,20 @@ private const val RELEASE_KEY_SHA256 = "2d827d6ab148e56e3b45d6b84ec6e7cf8e36a4c6
 class AndroidPlatform(private val app: Application) : Platform {
     override val name = "android"
     override val notifiesUploads: Boolean get() = !tv
-    /** assets/preset.txt, name=value lines (server, aiUrl, aiModel): only in a copy built for one household, never in the repository */
+    /** assets/preset.txt, name=value lines (server, cfId and cfSecret for its Cloudflare Access, aiUrl, aiModel): only in a copy built for one household, never in the repository */
     val preset: Map<String, String> by lazy {
         runCatching { app.assets.open("preset.txt").bufferedReader().readLines() }.getOrDefault(emptyList())
             .filter { '=' in it }.associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
     }
     override val presetServer: String get() = preset["server"].orEmpty()
+    override val presetHeaders: String by lazy {
+        val id = preset["cfId"].orEmpty(); val secret = preset["cfSecret"].orEmpty()
+        if (id.isEmpty() || secret.isEmpty()) "" else "CF-Access-Client-Id: $id\nCF-Access-Client-Secret: $secret"
+    }
+    private val build by lazy { runCatching { app.packageManager.getPackageInfo(app.packageName, 0) }.getOrNull() }
+    override val buildName: String get() = build?.versionName.orEmpty()
+    @Suppress("DEPRECATION")
+    override val buildNumber: Int get() = build?.versionCode ?: 0
     override fun readableImage(b: coil3.request.ImageRequest.Builder) = b.allowHardware(false)
 
     // the TV client's locked links (videos made for kids...): opened by yt-dlp's solver in a hidden WebView
@@ -361,8 +374,11 @@ class AndroidPlatform(private val app: Application) : Platform {
             val ok = runCatching {
                 val dir = File(app.cacheDir, "updates").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
                 val apk = File(dir, "TubeHaus.apk")
-                Net.client.newCall(Request.Builder().url(url).build()).execute().use { r ->
-                    require(r.isSuccessful) { "HTTP ${r.code}" }
+                val ask = Request.Builder().url(url)
+                // the household's server: its key opens the way
+                if (presetServer.isNotEmpty() && url.startsWith("$presetServer/")) ServerVideo.parseHeaders(presetHeaders).forEach { (k, v) -> ask.header(k, v) }
+                Net.client.newCall(ask.build()).execute().use { r ->
+                    require(r.isSuccessful && r.header("Content-Type")?.startsWith("text/") != true) { "HTTP ${r.code}" }
                     val body = r.body ?: error("empty")
                     val total = body.contentLength().takeIf { it > 0 } ?: -1
                     body.byteStream().use { inp ->

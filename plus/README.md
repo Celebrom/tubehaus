@@ -18,8 +18,11 @@ A personal variant of the [TubeHaus](https://github.com/biolend83/tubehaus) Andr
   Watch later button. `android/src/main/assets/bells.txt` can hold channel IDs to switch on once.
 - All of these settings are in one section, **Settings → TubeHaus+**.
 - No "Support TubeHaus" popup (the link stays in Settings → About).
-- A copy can be built for one household: `android/src/main/assets/preset.txt` (not in git) with `server=`, `aiUrl=` and
-  `aiModel=` lines types the server's address in for the sign-in and fills in the AI assistant.
+- A copy can be built for one household: `android/src/main/assets/preset.txt` (not in git) with `server=`,
+  `cfId=`/`cfSecret=` (a Cloudflare Access service token for that server), `aiUrl=` and `aiModel=` lines signs in there
+  without typing the address and fills in the AI assistant where the device reaches it.
+- **Updates** come from that server: `y/app/app.json` and `y/app/TubeHausPlus.apk` (offered when the app opens, or
+  Settings → TubeHaus+ → Check for updates).
 - No offers of the official app's updates.
 
 ## Build

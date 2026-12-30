@@ -232,9 +232,18 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
                 platform.releaseKey -> { n: String -> n.startsWith("TubeHaus-release-") && n.endsWith(".apk") }
                 else -> { n: String -> n.endsWith(".apk") && !n.startsWith("TubeHaus-release-") }
             }
-            val r = if (platform.name == "android") null else Remote.newerReleaseWhere("app-v", VERSION, pick)
+            // TubeHaus+: from the household's server, by its public address or the one this device is connected to
+            var reached = true
+            val r = if (platform.name == "android") {
+                val s = store.settings.value
+                val places = listOf(platform.presetServer to platform.presetHeaders, s.server to s.serverHeaders).filter { it.first.isNotEmpty() }.distinctBy { it.first }
+                var own = Remote.Own(false, null)
+                for ((at, h) in places) { own = Remote.ownRelease(at, app.tubehaus.engine.ServerVideo.parseHeaders(h), platform.buildNumber); if (own.reached) break }
+                reached = own.reached
+                own.release
+            } else Remote.newerReleaseWhere("app-v", VERSION, pick)
             if (r != null && (now || r.version != store.settings.value.skipVersion)) update = r
-            else if (!quiet) toast(tr("TubeHaus is up to date"))
+            else if (!quiet) toast(tr(if (reached) "TubeHaus is up to date" else "Couldn't reach the server"))
         }
     }
 

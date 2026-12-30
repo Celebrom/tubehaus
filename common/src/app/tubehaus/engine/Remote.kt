@@ -152,6 +152,22 @@ object Remote {
         return Release(v, best.at("html_url").str ?: "https://github.com/biolend83/tubehaus/releases", file, whatsNew(best.at("body").str ?: ""))
     }
 
+    /**
+     * TubeHaus+: the copy a household's own server hands out (y/app/app.json: version, code, notes), when its number
+     * comes after [current]. [reached] says the file was read, so "up to date" is only said when it's known.
+     */
+    class Own(val reached: Boolean, val release: Release?)
+    suspend fun ownRelease(server: String, headers: Map<String, String>, current: Int): Own {
+        val base = server.trimEnd('/')
+        val j = runCatching { parse(Net.get("$base/y/app/app.json", headers + mapOf("Accept" to "application/json"))) }.getOrNull()
+        val code = j?.at("code")?.int
+        val name = j?.at("version")?.str
+        if (code == null || name == null) return Own(false, null)
+        if (code <= current) return Own(true, null)
+        val apk = "$base/y/app/TubeHausPlus.apk"
+        return Own(true, Release(name, apk, apk, j.at("notes").arr.mapNotNull { it.str }.map { "- $it" }))
+    }
+
     /** "0.3.10" → comparable, so 0.3.10 sorts after 0.3.9 */
     private fun version(v: String): Long =
         v.split('.').take(3).map { it.takeWhile(Char::isDigit).toLongOrNull() ?: 0 }

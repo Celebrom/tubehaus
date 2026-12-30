@@ -398,6 +398,9 @@ private fun SettingsRows(
         if (app.platform.notifiesUploads) r.row("plus", tr("Channels that notify") + " bell notification subscriptions alert") {
             SItem(tr("Channels that notify"), tr("Switch on the bell beside a channel")) { app.go(Screen.ManageSubs) }
         }
+        if (app.platform.buildNumber > 0) r.row("plus", tr("Check for updates") + " update version") {
+            SItem(tr("Check for updates"), "TubeHaus+ " + app.platform.buildName) { app.checkForUpdates(now = true, quiet = false) }
+        }
         // ------------------------------------------------------------------ display
         run {
             val themes = listOf("0" to tr("Follow the system"), "1" to tr("Light"), "2" to tr("Dark"), "3" to tr("Black (AMOLED)")) +

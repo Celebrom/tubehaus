@@ -138,7 +138,14 @@ internal fun ServerDialog(app: AppState, close: () -> Unit) {
     var user by remember { mutableStateOf(s.serverUser) }
     var pass by remember { mutableStateOf(s.serverPass) }
     var extra by remember { mutableStateOf(s.serverHeaders) }
-    var showExtra by remember { mutableStateOf(s.serverHeaders.isNotBlank()) }
+    var showExtra by remember { mutableStateOf(s.serverHeaders.isNotBlank() && s.serverHeaders != app.platform.presetHeaders) }
+    // TubeHaus+: the household's server brings its own key, which goes to no other address
+    val preset = app.platform.presetServer
+    fun atPreset() = preset.isNotEmpty() && address.trimEnd('/').removePrefix("https://").equals(preset.removePrefix("https://"), ignoreCase = true)
+    fun headersFor(): String = extra.trim().takeUnless { it == app.platform.presetHeaders }.orEmpty()
+        .ifEmpty { if (atPreset()) app.platform.presetHeaders else "" }
+    // videos come straight from YouTube there, not through the household's connection, until its switch says otherwise
+    fun firstTime() { if (atPreset() && s.server.isEmpty()) app.store.settings.update { it.copy(serverPlayback = false) } }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var browser by remember { mutableStateOf<Pair<String, String>?>(null) }      // the page and its code, while waiting
@@ -195,11 +202,11 @@ internal fun ServerDialog(app: AppState, close: () -> Unit) {
                         busy = true; error = null
                         job = app.scope.launch {
                             // (another person picked in another window ends it)
-                            val e = try { app.sync.connectInBrowser(address, "TubeHaus " + tr("app"), extra.trim()) { url, code ->
+                            val e = try { app.sync.connectInBrowser(address, "TubeHaus " + tr("app"), headersFor()) { url, code ->
                                 browser = url to code
                                 app.platform.openExternal(url)
                             } } finally { busy = false; browser = null }
-                            if (e == null) { app.toast(tr("Connected: the library is shared with the server")); close() } else error = e
+                            if (e == null) { firstTime(); app.toast(tr("Connected: the library is shared with the server")); close() } else error = e
                         }
                     }) { Text(tr("Sign in with the browser")) }
                 } else BrowserWait(app, b.first, b.second)
@@ -210,8 +217,8 @@ internal fun ServerDialog(app: AppState, close: () -> Unit) {
             TextButton(enabled = !busy && address.isNotBlank(), onClick = {
                 busy = true; error = null
                 app.scope.launch {
-                    val e = try { app.sync.connect(address, user, pass, extra.trim()) } finally { busy = false }
-                    if (e == null) { app.toast(tr("Connected: the library is shared with the server")); close() } else error = e
+                    val e = try { app.sync.connect(address, user, pass, headersFor()) } finally { busy = false }
+                    if (e == null) { firstTime(); app.toast(tr("Connected: the library is shared with the server")); close() } else error = e
                 }
             }) { Text(if (busy) tr("Connecting…") else tr("Connect")) }
         },
