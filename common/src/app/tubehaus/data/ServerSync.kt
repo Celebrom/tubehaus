@@ -58,6 +58,15 @@ internal fun shortVideos(text: String): List<Video> =
             ?.takeIf { Watched.isValidVideoId(it.id) && it.publishedAt > 0 }
     }.distinctBy { it.id }
 
+/** an account on the server, as its owner sees it (GET /server/users) */
+data class ServerAccount(val name: String, val created: Long, val owner: Boolean)
+
+/** the accounts in the server's /server/users; null when the answer isn't a list of them */
+internal fun serverAccounts(text: String): List<ServerAccount>? =
+    ((storeJson.parseToJsonElement(text) as? JsonObject)?.get("users") as? JsonArray)?.mapNotNull { e ->
+        ServerAccount(e.at("name").str ?: return@mapNotNull null, e.at("created").long ?: 0, e.at("owner").bool == true)
+    }
+
 /** the videos of the server's /yt/home; one it can't read is left out, not all of them */
 internal fun homeVideos(text: String): List<Video> =
     ((storeJson.parseToJsonElement(text) as? JsonObject)?.get("items") as? JsonArray).orEmpty().mapNotNull { e ->
@@ -235,6 +244,19 @@ class ServerSync(private val store: Store, private val scope: CoroutineScope,
         try {
             val text = PersonNet.get("$base/api/p/yt/home?n=200&region=${InnerTube.gl}&hl=${InnerTube.hl}", h)
             withContext(work) { homeVideos(text) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** everyone with an account on the server; null for anyone but its owner (it refuses them), or with no answer */
+    suspend fun accounts(): List<ServerAccount>? = forThisPerson {
+        if (!connected) return@forThisPerson null
+        val (base, h) = endpoint() ?: return@forThisPerson null
+        try {
+            serverAccounts(PersonNet.get("$base/api/p/server/users", h))
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

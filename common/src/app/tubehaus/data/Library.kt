@@ -213,6 +213,8 @@ data class Settings(
     val kofiNever: Boolean = false,
     /** the computer: a system notification when a subscription uploads, while the window is hidden or in the background */
     val uploadAlerts: Boolean = true,
+    /** TubeHaus+: a notification when someone makes an account on the server; only its owner is told (android/AccountAlerts.kt) */
+    val accountAlerts: Boolean = true,
     /** videos watched to the end are left out of Home, Subscriptions, search and related videos */
     val hideWatched: Boolean = false,
     /** videos for a channel's paying members (they don't play without their account) are left out of the same lists (#720) */

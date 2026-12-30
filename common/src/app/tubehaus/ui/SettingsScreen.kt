@@ -398,6 +398,9 @@ private fun SettingsRows(
         if (app.platform.notifiesUploads) r.row("plus", tr("Channels that notify") + " bell notification subscriptions alert") {
             SItem(tr("Channels that notify"), tr("Switch on the bell beside a channel")) { app.go(Screen.ManageSubs) }
         }
+        if (app.platform.notifiesUploads) r.row("plus", tr("New account notifications") + " notification user sign up server owner admin alert") {
+            Toggle(tr("New account notifications"), tr("For the server's owner: a notification when someone makes an account on it"), s.accountAlerts) { b -> set { it.copy(accountAlerts = b) } }
+        }
         if (app.platform.buildNumber > 0) r.row("plus", tr("Check for updates") + " update version") {
             SItem(tr("Check for updates"), "TubeHaus+ " + app.platform.buildName) { app.checkForUpdates(now = true, quiet = false) }
         }
