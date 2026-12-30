@@ -307,6 +307,10 @@
     sync();
     if ($("inv")) invites(s.invites, s.invites_rev);
     if ($("ppl-open")) people();
+    // TubeHaus+: ?users (the app's notification of a new account) opens the list of accounts at once
+    if ($("ppl-open") && new URLSearchParams(location.search).has("users")) {
+      $("ppl-open").onclick().then(() => $("ppl").previousElementSibling.previousElementSibling.scrollIntoView({ block: "start" }));
+    }
     $("f").onsubmit = async (e) => {
       e.preventDefault();
       $("go").disabled = true;
@@ -502,7 +506,7 @@
 
   // not allowed (yet): sign in, the settings password, or not the owner
   function locked(e) {
-    if (e.need === "sign-in") return location.replace("/login?r=" + encodeURIComponent("/y/server.html"));
+    if (e.need === "sign-in" || e.status === 401) return location.replace("/login?r=" + encodeURIComponent("/y/server.html" + location.search));
     if (e.need === "password" || e.need === "wrong" || e.need === "busy") {
       box.innerHTML = `<h1>${$t("서버 설정")}</h1><p class="sub">${$t("설정 비밀번호를 넣어 주세요")}</p>
         <form id="f"><input id="apw" type="password" autocomplete="current-password" maxlength="200"><button class="go">${$t("열기")}</button>
