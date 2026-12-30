@@ -18,7 +18,7 @@ internal class RssState {
         // feeds asked before the last failure still come in: they don't count for the next hour
         if (now < downUntil || ++fails < DOWN_AFTER) return
         fails = 0
-        downUntil = now + 3_600_000
+        downUntil = now + 900_000   // TubeHaus+: a quarter of an hour, not a whole one
     }
 
     private companion object {

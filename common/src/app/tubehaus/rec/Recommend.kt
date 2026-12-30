@@ -1,5 +1,7 @@
 package app.tubehaus.rec
 
+import app.tubehaus.engine.readTextOrNull
+import app.tubehaus.engine.writeText
 import app.tubehaus.patch.Patchable
 import app.tubehaus.data.Library
 import app.tubehaus.data.Meta
@@ -394,6 +396,7 @@ object Profiles {
 
 /** New uploads of every subscription, from their RSS feeds (fast, no API quota, no account). */
 private const val LIVE_ASK_MAX = 20
+private const val SHORTS_DAYS = 60
 private const val LIVE_PER_CHANNEL = 3
 
 /**
@@ -407,27 +410,40 @@ class Feed(
     private val readLiveTab: suspend (String) -> ChannelPage = { YouTube.channel(it, YouTube.Tab.LIVE) },
     /** the connected server's latest Shorts, with their dates: the ones a channel's page can't give while RSS is down */
     private val readShorts: suspend () -> List<Video> = { emptyList() },
+    /** where the subscriptions' Shorts are kept between starts: YouTube's RSS, the only list with their dates, is often down */
+    private val shortsFile: okio.Path? = null,
 ) {
     private val cache = Sys.concurrentMap<String, Pair<Long, List<Video>>>()
     @Volatile var updated = 0L
         private set
     @Volatile private var run = 0
-    @Volatile private var fromServer: List<Video> = emptyList()
+    /** every dated Short read in the last [SHORTS_DAYS], by id; null: the file isn't read yet */
+    @Volatile private var known: Map<String, Video>? = null
+    private fun known(): Map<String, Video> = known ?: runCatching {
+        shortsFile?.readTextOrNull()?.let { app.tubehaus.data.storeJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(app.tubehaus.data.Meta.serializer()), it) }
+    }.getOrNull().orEmpty().associate { it.id to it.video().copy(short = true) }.also { known = it }
+    private fun remember(found: List<Video>) {
+        val old = known()
+        val since = now() - SHORTS_DAYS * 86400L
+        val all = (old + found.filter { it.short && it.publishedAt > 0 }.associateBy { it.id }).values
+            .filter { it.publishedAt > since }.sortedByDescending { it.publishedAt }.take(4000)
+        known = all.associateBy { it.id }
+        if (shortsFile != null && all.map { it.id } != old.keys.toList()) runCatching {
+            shortsFile?.writeText(app.tubehaus.data.storeJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(app.tubehaus.data.Meta.serializer()), all.map { it.meta() }))
+        }
+    }
     private fun withShorts(mine: List<Video>, cids: Set<String>): List<Video> {
         val have = mine.mapTo(HashSet()) { it.id }
-        return mine + fromServer.filter { it.channelId in cids && have.add(it.id) }
+        return mine + known().values.filter { it.channelId in cids && have.add(it.id) }
     }
 
     /** another person's subscriptions from now on: the last full read isn't of theirs, nor is one still on its way */
-    fun startOver() { run++; updated = 0L; fromServer = emptyList() }
+    fun startOver() { run++; updated = 0L }
 
     suspend fun channel(cid: String, maxAge: Long = 900): List<Video> {
         cache[cid]?.let { (t, v) -> if (now() - t < maxAge) return v }
         return try {
-            // a channel's page (RSS down) has no Shorts: the ones read before stay
-            val got = readFeed(cid)
-            val kept = if (got.any { it.short }) emptyList() else cache[cid]?.second.orEmpty().filter { s -> s.short && got.none { it.id == s.id } }
-            (got + kept).also { cache[cid] = now() to it }
+            readFeed(cid).also { cache[cid] = now() to it }
         } catch (e: Exception) {
             cache[cid]?.second ?: emptyList()
         }
@@ -462,8 +478,8 @@ class Feed(
         val first = updated == 0L
         val gate = Semaphore(if (weak) 3 else 8)
         val lists = coroutineScope {
-            launch { runCatching { readShorts() }.getOrNull()?.takeIf { it.isNotEmpty() && run == mine }?.let { fromServer = it } }
-            subs.keys.map { cid -> async { gate.withPermit { channel(cid, if (force) 60 else 900) } } }.awaitAll()
+            val theirs = async { runCatching { readShorts() }.getOrDefault(emptyList()) }
+            subs.keys.map { cid -> async { gate.withPermit { channel(cid, if (force) 60 else 900) } } }.awaitAll().also { remember(it.flatten() + theirs.await()) }
         }
         // a weak device asks them from its second read on, through the same gate of 3
         if (!weak || !first) lives(subs.keys.toList(), gate)

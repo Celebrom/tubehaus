@@ -6,7 +6,7 @@ import org.junit.Test
 
 /** When YouTube's RSS feeds count as down. */
 class RssStateTest {
-    private val hour = 3_600_000L
+    private val hour = 900_000L
 
     @Test fun oneFailureDoesNotStopTheOthers() {
         val s = RssState()
