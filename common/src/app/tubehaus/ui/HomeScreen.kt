@@ -389,14 +389,6 @@ fun Welcome(app: AppState) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Logo(Modifier.padding(top = 16.dp, bottom = 24.dp))
-            // TubeHaus+: a copy made for a household goes to its server first
-            if (app.platform.presetServer.isNotEmpty()) {
-                var asking by remember { mutableStateOf(false) }
-                Button(onClick = { asking = true }, modifier = Modifier.padding(bottom = 28.dp).fillMaxWidth()) {
-                    Text(tr("Sign in") + " · " + app.platform.presetServer.substringAfter("://"))
-                }
-                if (asking) ServerDialog(app) { asking = false; if (app.store.settings.value.server.isNotEmpty()) finish() }
-            }
             Text(tr("Bring your subscriptions"), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             Text(
                 tr("Your channels are kept on this device, no account needed. Pick the file you exported from another app:"),

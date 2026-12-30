@@ -198,8 +198,10 @@ fun App(app: AppState) {
                             LocalDensity provides if (tv && settings.textScale < 1f) Density(d.density * settings.textScale, d.fontScale)
                                 else Density(d.density, d.fontScale * settings.textScale),
                         ) {
+                            val serverProblem by app.sync.problem.collectAsState()
                             BetaGate { when {
                                 settings.lang.isEmpty() -> LanguagePicker(app)
+                                asksForAccount(app, settings, serverProblem) -> HouseAccount(app)
                                 !settings.welcomed && app.store.lib.value.subs.isEmpty() -> Welcome(app)
                                 app.pip -> Box(Modifier.fillMaxSize().background(Color.Black)) {
                                     app.player.View(Modifier.fillMaxSize())

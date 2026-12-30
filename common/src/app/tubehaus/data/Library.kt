@@ -182,6 +182,8 @@ data class Settings(
     val volume: Float = 1f,
     /** the first-start screen that offers to bring subscriptions over has been seen */
     val welcomed: Boolean = false,
+    /** TubeHaus+: the page that offers an account on the household's server was answered (ui/HouseAccount.kt) */
+    val accountAsked: Boolean = false,
     /** the invitation to the Discord server was shown (once) */
     val discordAsked: Boolean = false,
     /** Windows: share the current playback in Discord Rich Presence */

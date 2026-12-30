@@ -381,6 +381,9 @@ private fun SettingsRows(
         head()
         val r = Rows(this, cat, q, app.platform.tv, top, starts)
         // ------------------------------------------------------------------ TubeHaus+: what this version adds, in one place
+        if (!app.platform.tv && app.platform.presetServer.isNotEmpty() && s.server.isEmpty()) r.row("plus", tr("Create an account or sign in") + " server login sign up") {
+            SItem(tr("Create an account or sign in"), app.platform.presetServer.substringAfter("://")) { set { it.copy(accountAsked = false) } }
+        }
         if (!app.platform.tv) r.row("plus", tr("Starting tab") + " start open default home subscriptions library") {
             Seg(tr("Starting tab"), s.startTab, listOf("" to tr("Home"), "subs" to tr("Subscriptions"), "wl" to tr("Watch later"), "library" to tr("Library"))) { c -> set { it.copy(startTab = c) } }
         }

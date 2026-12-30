@@ -128,6 +128,14 @@ internal fun serverProblem(code: String) = when (code) {
     "expired" -> tr("Nobody pressed Allow in time. Try again")
     "cert" -> tr("The server's certificate isn't trusted. Add its CA certificate with Add certificate")
     "badId" -> tr("Something went wrong")
+    "nameTaken" -> tr("That name is taken. Choose another one")
+    "badName" -> tr("3 to 24 letters without accents, numbers or _")
+    "shortPassword" -> tr("The password needs at least 8 characters")
+    "weakPassword" -> tr("That password is too easy to guess")
+    "needsInvite" -> tr("This server wants an invite code. Ask the person who gave you the app")
+    "badInvite" -> tr("That invite doesn't work: it has expired or was used already")
+    "full" -> tr("This server isn't taking new accounts right now")
+    "tooMany" -> tr("Too many tries. Wait a little and try again")
     else -> tr("Couldn't reach the server") + (code.substringAfter("network: ", "").takeIf { it.isNotEmpty() }?.let { "\n($it)" } ?: "")
 }
 

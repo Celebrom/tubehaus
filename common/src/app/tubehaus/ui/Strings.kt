@@ -28,7 +28,7 @@ fun tr(s: String): String {
         "zh" -> ZH[s] ?: s
         "zh-TW" -> ZH_TW[s] ?: s
         "pt" -> PT[s] ?: s
-        "fr" -> FR[s] ?: s
+        "fr" -> FR[s] ?: PLUS_FR[s] ?: s
         "ru" -> RU[s] ?: s
         "hi" -> HI[s] ?: s
         "id" -> ID[s] ?: s

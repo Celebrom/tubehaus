@@ -58,6 +58,22 @@ internal fun shortVideos(text: String): List<Video> =
             ?.takeIf { Watched.isValidVideoId(it.id) && it.publishedAt > 0 }
     }.distinctBy { it.id }
 
+/** why the server made no account, from its answer (accounts/server_settings.py auth_signup); null when it says something else */
+internal fun signUpProblem(answer: String): String? {
+    val said = runCatching { storeJson.parseToJsonElement(answer).at("error").str }.getOrNull() ?: return null
+    return when {
+        "name is taken" in said -> "nameTaken"
+        "for the user name" in said -> "badName"
+        "at least 8" in said -> "shortPassword"
+        "less guessable" in said -> "weakPassword"
+        "need an invite" in said -> "needsInvite"
+        "invite doesn't work" in said -> "badInvite"
+        "not taking new accounts" in said -> "full"
+        "Too many" in said -> "tooMany"
+        else -> null
+    }
+}
+
 /** an account on the server, as its owner sees it (GET /server/users) */
 data class ServerAccount(val name: String, val created: Long, val owner: Boolean)
 
@@ -569,6 +585,35 @@ class ServerSync(private val store: Store, private val scope: CoroutineScope,
         return connectAs(base, store.settings.value.copy(server = base, serverUser = user.trim(), serverPass = pass, serverToken = "", serverHeaders = extra))
     }
 
+    /** TubeHaus+: whether making an account at [address] takes an invite; false when it can't be asked */
+    suspend fun wantsInvite(address: String, extra: String): Boolean = forThisPerson {
+        val base = normalize(address) ?: return@forThisPerson false
+        try {
+            storeJson.parseToJsonElement(PersonNet.get("$base/api/p/auth/me", ServerVideo.parseHeaders(extra) + mapOf("Accept" to "application/json"))).at("invite_only").bool == true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** TubeHaus+: makes an account at [address]; null when it is there ([connect] signs in to it), else why not ([signUpProblem]) */
+    suspend fun signUp(address: String, user: String, pass: String, invite: String, extra: String): String? = forThisPerson {
+        val base = normalize(address) ?: return@forThisPerson "address"
+        val body = buildJsonObject { put("username", user); put("password", pass); if (invite.isNotBlank()) put("invite", invite.trim()) }
+        try {
+            PersonNet.post("$base/api/p/auth/signup", body.toString(),
+                ServerVideo.parseHeaders(extra) + mapOf("Accept" to "application/json", "Content-Type" to "application/json"))
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: HttpError) {
+            signUpProblem(e.body) ?: "network: HTTP ${e.code}"
+        } catch (e: Exception) {
+            reason(e)
+        }
+    }
+
     /**
      * Signing in on the server's own page in the browser, for single sign-on (Authentik, ...): the
      * server gives a code, [show] opens its page (and shows the code to check), someone signed in
@@ -646,6 +691,12 @@ class ServerSync(private val store: Store, private val scope: CoroutineScope,
         return mutex.withLock {
             try {
                 val who = account(base, s)
+                // TubeHaus+: a wrong name or password is said here. With nothing to send yet, the first request to say so
+                // came after the sign-in was saved, and the app looked connected with a password that never works
+                if (who == null && s.serverUser.isNotEmpty()) {
+                    val me = storeJson.parseToJsonElement(PersonNet.get("$base/api/p/auth/me", headers(s)))
+                    if (me.at("accounts").bool == true && me.at("user").str == null) return@withLock "login"
+                }
                 // the same account again (its sign-in ran out, a new password): what waits for it (a "Start over",
                 // viewings, songs liked, channels and videos hidden meanwhile) still goes, and its recommendation state stays; nothing of another server's or account's
                 val same = who != null && who == store.settings.value.recAccount && normalize(store.settings.value.server) == base
