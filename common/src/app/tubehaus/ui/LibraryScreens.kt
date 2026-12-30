@@ -873,6 +873,15 @@ fun LocalListScreen(app: AppState, key: String) {
     }
     val rowsState = rememberLazyListState()
     LoadAhead(app, videos) { rowsState.layoutInfo.visibleItemsInfo.map { it.key } }
+    // its tab tapped again (Watch later): back to the top, as the feeds do (Refreshable)
+    val tick = app.reselect
+    val tickAtStart = remember { tick }
+    LaunchedEffect(tick) {
+        if (tick != tickAtStart) {
+            if (rowsState.firstVisibleItemIndex > 8) rowsState.scrollToItem(8)
+            rowsState.animateScrollToItem(0)
+        }
+    }
     SplitList({ header(true) }) { inList -> LazyColumn(Modifier.fillMaxSize(), rowsState, contentPadding = PaddingValues(top = if (inList) 0.dp else 8.dp)) {
         if (inList) item { header(false) }
         if (all.size > 8) item {
