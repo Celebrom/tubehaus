@@ -329,7 +329,7 @@ state.blockedCh.UC1 = "Blocked";
 state.hidden.delete(hidden.id);
 assert.equal(nextItem().v, hidden);
 state.hidden.add(hidden.id);
-settings.hideShorts = false;
+state.hidden.delete(short.id);
 assert.equal(nextItem().v, short);
 queued.push(blocked);
 assert.equal(nextItem().v, blocked);
