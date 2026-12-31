@@ -95,7 +95,7 @@ internal fun CrashDialog(app: AppState, report: String) {
         onDismissRequest = { app.crash = null },
         icon = { Icon(Sym.Comment.outline, null) },
         title = { Text(tr("TubeHaus closed unexpectedly")) },
-        text = { Text(tr("Last time TubeHaus closed on an error. Copy the report and paste it into a bug report on GitHub or Discord, so it can be fixed.")) },
+        text = { Text(tr("Last time Celevision closed on an error. Copy the report and send it to whoever runs your server, so it can be fixed.")) },
         confirmButton = { TextButton(onClick = { clip.setText(androidx.compose.ui.text.AnnotatedString(report)); app.crash = null; app.toast(tr("Copied")) }) { Text(tr("Copy report")) } },
         dismissButton = { TextButton(onClick = { app.crash = null }) { Text(tr("No thanks")) } },
     )

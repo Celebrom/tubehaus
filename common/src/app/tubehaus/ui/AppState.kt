@@ -262,23 +262,8 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
         f.readTextOrNull()?.also { okio.FileSystem.SYSTEM.delete(f) }?.takeIf { it.isNotBlank() }
     }.getOrNull())
 
-    /**
-     * Once ever, a minute after the app opens: the Discord server, for someone who has used the app a while
-     * (ten videos watched or ten subscriptions), not on a TV (no browser to open it in) or in kids mode, and
-     * not over another dialog.
-     */
-    fun inviteToDiscordSoon() {
-        val s = store.settings.value
-        if (s.discordAsked || s.kids || platform.tv) return
-        scope.launch {
-            kotlinx.coroutines.delay(60_000)
-            val l = store.lib.value
-            val now = store.settings.value
-            if (now.discordAsked || now.kids || (l.hist.size < 10 && l.subs.size < 10)) return@launch
-            if (update != null || whatsNew != null || reminder != null) return@launch
-            discord = true
-        }
-    }
+    // Celevision: no invitation to TubeHaus's Discord
+    fun inviteToDiscordSoon() = Unit
 
     /** the release notes on screen (WhatsNewDialog); empty while they load */
     var whatsNew by mutableStateOf<List<Remote.Notes>?>(null)
@@ -622,24 +607,9 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
         }
     }
 
-    /**
-     * Once, ever: after the fifth video watched for a while, or the first cast to a TV, a small note
-     * with a link to star the project on GitHub. Not on TVs (no browser to open it), never again after.
-     */
-    fun starNote(cast: Boolean = false) {
-        val s = store.settings.value
-        if (s.starAsked || platform.tv) return
-        if (!cast) {
-            store.settings.update { it.copy(watchedCount = it.watchedCount + 1) }
-            if (s.watchedCount + 1 < 5) return
-        }
-        store.settings.update { it.copy(starAsked = true) }
-        scope.launch {
-            val r = snackbar.showSnackbar(tr("Enjoying TubeHaus? A star on GitHub helps others find it."), actionLabel = tr("Star"),
-                withDismissAction = true, duration = androidx.compose.material3.SnackbarDuration.Long)
-            if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) platform.openExternal("https://github.com/biolend83/tubehaus")
-        }
-    }
+    /** Celevision: TubeHaus asked here, once, for a star on GitHub; this household's app asks for nothing */
+    @Suppress("UNUSED_PARAMETER")
+    fun starNote(cast: Boolean = false) = Unit
 }
 
 /** a map that keeps only its newest entries (Kotlin/Native's LinkedHashMap can't be extended) */
