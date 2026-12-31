@@ -222,6 +222,7 @@ export class Player {
         <button class="b-dis" title="${$t("싫어요")}" aria-pressed="false">${icon("dislike", "duo")}</button>
         <button class="b-auto" title="${$t("자동재생")}"><span class="sw"><i></i></span></button>
         <button class="b-cc" title="${$t("자막 (c)")}">${icon("cc")}</button>
+        <button class="b-speed" title="${$t("재생 속도")}">${icon("speed")}</button>
         <button class="b-set" title="${$t("설정")}">${icon("gear")}</button>
         <button class="b-pip" title="PIP">${icon("pip")}</button>
         <button class="b-mini" title="${$t("미니 플레이어 (i)")}">${icon("mini")}</button>
@@ -1168,6 +1169,8 @@ export class Player {
     on(".b-mute", () => { v.muted = !v.muted; if (!v.muted && v.volume === 0) v.volume = 0.5; });
     on(".b-auto", () => { settings.autoplay = !settings.autoplay; this.setIcons(); this.flash(settings.autoplay ? $t("자동재생 사용") : $t("자동재생 사용 안함")); });
     on(".b-cc", () => this.toggleCaptions());
+    // the speeds at once, without the settings menu first
+    on(".b-speed", () => (this.menuOpen && this.menuPage === "speed" ? this.closeMenu() : this.openMenu("speed")));
     on(".b-set", () => (this.menuOpen ? this.closeMenu() : this.openMenu("main")));
     on(".b-mini", () => this.on.mini?.());
     on(".b-theater", () => this.on.theater?.());
@@ -1422,6 +1425,7 @@ export class Player {
   // ------------------------------------------------------------ settings menu
   openMenu(page) {
     this.menuOpen = true;
+    this.menuPage = page;
     this.showCtl(true);
     const m = this.q(".ytp-menu");
     m.innerHTML = this.menuHtml(page);

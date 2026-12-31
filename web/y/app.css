@@ -1017,7 +1017,7 @@ html.tv #q { font-size: 20px; }
 html.tv body.tvfull #mast, html.tv body.tvfull #mguide { visibility: hidden; }
 html.tv .ytp-bar button:focus { outline: 3px solid #fff; outline-offset: -3px; border-radius: 50%; background: rgba(255,255,255,.18); }
 html.tv .ytp-bar .ytp-chap:focus, html.tv .ytp-bar .ytp-livebadge:focus { border-radius: 18px; }
-html.tv .b-mini, html.tv .b-theater, html.tv .b-pip { display: none !important; }
+html.tv .b-speed, html.tv .b-mini, html.tv .b-theater, html.tv .b-pip { display: none !important; }
 
 /* TV, full page: do not draw the page behind (only the player - less rendering work) */
 html.tv body.tvfull #page > :not(.watch), html.tv body.tvfull .w-cols { visibility: hidden; }
