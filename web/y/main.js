@@ -2,6 +2,7 @@
 import { $, $$, esc, icon, api, lib, settings, local, toast, thumb, normVideo, ago, modeReady, siteName, pickName, NAME, LINKS, androidApp, APP_FILE, LOGO, SERVER_VERSION, releaseUrl, GUEST, toGate, incognito } from "./util.js";
 import { dialog } from "./core.js";
 import { libAll, musicLists } from "./locallib.js";
+import { initSwipeLater } from "./swipelater.js";
 import { player, routes, state, loadLib, navigate, render, renderGuideSubs, popup, mi, keysDialog, initCardHover, initLoadAhead, markRestore, saveScroll, known, remember, videoMenu, pageCleanup } from "./core.js";
 import { matchesLanguage } from "./recommendation-language.js";
 import * as P from "./pages.js";
@@ -391,6 +392,7 @@ function step(name, fn) {
 }
 step("mini", initMini);
 step("hover", initCardHover);
+step("swipe later", initSwipeLater);
 step("ahead", initLoadAhead);
 step("tv", initTV);
 step("dearrow", initDeArrow);

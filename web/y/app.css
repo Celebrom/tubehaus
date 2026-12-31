@@ -2364,3 +2364,7 @@ html.tv .ytp.shorts .tvb-h, html.tv .ytp.shorts .tvb-tm { display: none; }
 [dir="rtl"] #tvd .card .dur { right: auto; left: calc(8 * var(--u)); }
 [dir="rtl"] #tvd .tvd-p .pic { margin-right: 0; margin-left: calc(20 * var(--u)); }
 .tvd-p .txt { unicode-bidi: plaintext; }
+/* Celevision: under a card pulled left (y/swipelater.js); it hangs off the card's right side and fills the gap */
+.swipe-later { position: absolute; top: 0; bottom: 0; left: 100%; display: flex; align-items: center; justify-content: flex-end; gap: 8px; box-sizing: border-box; padding-right: 20px; overflow: hidden; white-space: nowrap; font-weight: 600; font-size: 14px; background: var(--chip); color: var(--fg); }
+.swipe-later.armed { background: var(--fg); color: var(--bg); }
+.swipe-later svg { flex: none; }
