@@ -129,6 +129,34 @@ def _ask_state(e, now):
 ]
 
 
+# Celevision: the site's settings, kept with the account (web/y/accountsettings.js decides which ones)
+LIB = "library/library.py"
+SETTINGS_EDITS = [
+    (LIB, '''    if path.endswith("/yt/hist"):
+        n, o, q = ''', '''    if path.endswith("/yt/settings"):          # Celevision: the site's settings (web_settings)
+        s = d.get("settings")
+        return {"user": _uid() or "", "settings": s if isinstance(s, dict) else {}}
+    if path.endswith("/yt/hist"):
+        n, o, q = '''),
+    (LIB, '''        elif path.endswith("/yt/groups"):         # the whole set''', '''        elif path.endswith("/yt/settings"):       # Celevision: only the ones changed, the others stay
+            kept = web_settings(d.get("settings"), b.get("set"))
+            if kept is None:
+                return 400, {"error": "bad settings"}
+            d["settings"] = kept
+        elif path.endswith("/yt/groups"):         # the whole set'''),
+    (LIB, "def _yt_meta(v):", '''def web_settings(old, new):
+    """Celevision: [old] with [new] over it; None when [new] isn't settings (names and plain values, 32 KB in all)"""
+    if not isinstance(new, dict) or not all(re.fullmatch(r"[A-Za-z]\\w{0,39}", k) for k in new):
+        return None
+    out = dict(old if isinstance(old, dict) else {}, **new)
+    return out if len(out) <= 200 and len(json.dumps(out)) <= 32768 else None
+
+
+def _yt_meta(v):'''),
+    (LIB, "playlists and likes.\"\"\"\nimport os\n", "playlists and likes.\"\"\"\nimport json\nimport os\n"),
+]
+
+
 def main(what, edits):
     files = {}
     for name, old, new in edits:
@@ -149,7 +177,7 @@ def main(what, edits):
 
 
 # each on its own: when TubeHaus changes one of these places, the other still works
-for what, edits in (("keep-shorts", EDITS), ("video-state", STATE_EDITS)):
+for what, edits in (("keep-shorts", EDITS), ("video-state", STATE_EDITS), ("account-settings", SETTINGS_EDITS)):
     try:
         main(what, edits)
     except Exception as ex:

@@ -4,6 +4,7 @@ export default {
  "See all": "Tout voir",
  "See less": "Voir moins",
  "Starting tab": "Onglet de départ",
+ "Settings follow your account on every browser. The language, video quality, volume, sound and TV mode stay on this device.": "Les réglages suivent votre compte sur tous les navigateurs. La langue, la qualité vidéo, le volume, le son et le mode TV restent sur cet appareil.",
  "What TubeHaus opens on": "La page affichée à l'ouverture de TubeHaus",
  "No Shorts tab": "Pas d'onglet Shorts",
  "Hide Shorts in Home": "Masquer les Shorts dans l'accueil",

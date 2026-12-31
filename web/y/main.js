@@ -1,9 +1,10 @@
 // Entry point: header (search, notifications, account), side menu, routes, global shortcuts
-import { $, $$, esc, icon, api, lib, settings, local, toast, thumb, normVideo, ago, modeReady, siteName, pickName, NAME, LINKS, androidApp, APP_FILE, LOGO, SERVER_VERSION, releaseUrl, GUEST, toGate, incognito } from "./util.js";
+import { $, $$, esc, icon, api, lib, settings, DEFAULTS, local, toast, thumb, normVideo, ago, modeReady, siteName, pickName, NAME, LINKS, androidApp, APP_FILE, LOGO, SERVER_VERSION, releaseUrl, GUEST, toGate, incognito } from "./util.js";
 import { dialog } from "./core.js";
 import { libAll, musicLists } from "./locallib.js";
 import { initSwipeLater } from "./swipelater.js";
-import { player, routes, state, loadLib, navigate, render, renderGuideSubs, popup, mi, keysDialog, initCardHover, initLoadAhead, markRestore, saveScroll, known, remember, videoMenu, pageCleanup } from "./core.js";
+import { startAccountSettings } from "./accountsettings.js";
+import { player, routes, state, loadLib, navigate, render, renderGuideSubs, popup, mi, keysDialog, initCardHover, initLoadAhead, markRestore, saveScroll, known, remember, videoMenu, pageCleanup, refresh } from "./core.js";
 import { matchesLanguage } from "./recommendation-language.js";
 import * as P from "./pages.js";
 import * as MU from "./music.js";
@@ -412,6 +413,17 @@ loadLib().then(() => bell());
 const START = { subs: "/feed/subscriptions", wl: "/playlist?list=WL", you: "/feed/you" };
 if (!history.state && location.pathname + location.search === "/" && START[settings.startTab]) history.replaceState({ k: "first" }, "", START[settings.startTab]);
 if (!history.state) history.replaceState({ k: "first" }, "");
+// Celevision: the account's settings, from the server (y/accountsettings.js); not on a TV, whose layout sets some itself
+const openedAt = location.pathname + location.search;
+modeReady.then((pub) => {
+  if (pub || document.documentElement.classList.contains("tv")) return;
+  return startAccountSettings({ settings, defaults: DEFAULTS, local, api, applied(names, first, kept) {
+    if (names.includes("calm") && kept) return location.reload();       // the whole interface changes
+    // a browser this person hasn't used yet opened on Home before their starting tab was known
+    if (first && openedAt === "/" && location.pathname + location.search === "/" && START[settings.startTab]) return navigate(START[settings.startTab], { replace: true });
+    if (["home", "subs", "settings"].includes(state.route)) refresh();
+  } });
+}).catch(() => { });
 // a server's own add-on, if it has one (web/y/local.js is not part of TubeHaus and updates leave it alone)
 import("./local.js").catch(() => { });
 window.__step = "render";

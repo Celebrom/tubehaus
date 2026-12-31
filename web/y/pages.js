@@ -1197,6 +1197,7 @@ export function settingsPage(page) {
   const sections = [
     // TubeHaus+'s own settings, together as in the app
     ["plus", "add", "Celevision", `
+      ${PUBLIC ? "" : `<p class="sx-note">${$t("Settings follow your account on every browser. The language, video quality, volume, sound and TV mode stay on this device.")}</p>`}
       ${row($t("Starting tab"), seg("startTab", [["home", $t("홈"), "home"], ["subs", $t("구독 (메뉴)"), "subs"], ["wl", $t("나중에 볼 동영상"), "later"], ["you", $t("나"), "libr"]]), $t("What TubeHaus opens on"), "wide")}
       ${tog("hideShorts", $t("쇼츠 숨기기"), $t("No Shorts tab"))}
       ${hide("homeShorts", $t("Hide Shorts in Home"), $t("No row of Shorts on Home"))}
