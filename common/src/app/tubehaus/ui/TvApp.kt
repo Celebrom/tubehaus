@@ -220,7 +220,7 @@ fun TvApp(app: AppState) {
                             Screen.Perks -> TvPage(null) { PerksScreen(app) }
                             is Screen.Channel -> TvChannel(app, cur.id, cur.name)
                             is Screen.Playlist -> TvPlaylist(app, cur.id, cur.title, cur.seed)
-                            is Screen.Local -> TvPage(null) { LocalListScreen(app, cur.key) }
+                            is Screen.Local -> TvPage(null) { androidx.compose.runtime.CompositionLocalProvider(LocalLaterBadge provides (cur.key != "wl")) { LocalListScreen(app, cur.key) } }
                             Screen.Downloads -> TvPage(tr("Downloads")) { DownloadsScreen(app) }
                             is Screen.Topic -> TopicScreen(app, cur.key)
                             is Screen.Watch -> {}

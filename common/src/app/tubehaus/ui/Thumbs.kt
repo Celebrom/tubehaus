@@ -163,8 +163,30 @@ internal fun rememberWatchUi(app: AppState, videoId: String): Pair<Float?, Boole
         },
     ).value
 
+/** off on Watch later's own page, where every video would say it */
+internal val LocalLaterBadge = androidx.compose.runtime.staticCompositionLocalOf { true }
+
+/** the ids in Watch later, worked out once per change of the list and not once per picture */
+internal object LaterIds {
+    @kotlin.concurrent.Volatile private var last: Pair<List<app.tubehaus.data.Meta>, Set<String>>? = null
+    fun of(wl: List<app.tubehaus.data.Meta>): Set<String> =
+        last?.takeIf { it.first === wl }?.second ?: wl.mapTo(HashSet()) { it.id }.also { last = wl to it }
+}
+
 @Composable
-internal fun BoxScope.WatchedBadge(tv: Boolean, compact: Boolean = false) {
+private fun rememberLater(app: AppState, videoId: String): Boolean =
+    remember(videoId, app.store) { app.store.lib.state.map { videoId in LaterIds.of(it.wl) }.distinctUntilChanged() }
+        .collectAsState(initial = videoId in LaterIds.of(app.store.lib.value.wl)).value
+
+/** the corner of a picture: watched, or else waiting in Watch later */
+@Composable
+internal fun BoxScope.StateBadge(app: AppState, videoId: String, watched: Boolean, tv: Boolean, compact: Boolean = false) {
+    if (watched) CornerBadge(Sym.Check.fill, tr("Watched"), tv, compact)
+    else if (LocalLaterBadge.current && rememberLater(app, videoId)) CornerBadge(Sym.WatchLater.fill, tr("Watch later"), tv, compact)
+}
+
+@Composable
+internal fun BoxScope.CornerBadge(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, tv: Boolean, compact: Boolean = false) {
     Row(
         Modifier.align(Alignment.TopStart)
             .padding(if (tv) 8.dp else if (compact) 4.dp else 8.dp)
@@ -172,9 +194,9 @@ internal fun BoxScope.WatchedBadge(tv: Boolean, compact: Boolean = false) {
             .padding(horizontal = if (tv) 7.dp else 6.dp, vertical = if (tv) 3.dp else 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Sym.Check.fill, null, tint = Color.White, modifier = Modifier.size(if (tv) 15.dp else 13.dp))
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(if (tv) 15.dp else 13.dp))
         Spacer(Modifier.width(3.dp))
-        Text(tr("Watched"), color = Color.White, fontSize = if (tv) 13.sp else 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = Color.White, fontSize = if (tv) 13.sp else 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
@@ -198,7 +220,7 @@ fun Thumb(v: Video, app: AppState, modifier: Modifier = Modifier, rounded: Int =
         val sec = branded(v, app)?.timeSec?.takeIf { app.store.settings.value.dearrowThumbs && !v.live }
         if (sec != null) AsyncImage(DeArrow.thumbUrl(v.id, sec), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         HoverPreview(v, app, hovered)
-        if (watched) WatchedBadge(tv = LocalPlatform.current.tv, compact = rounded < 12)
+        StateBadge(app, v.id, watched, tv = LocalPlatform.current.tv, compact = rounded < 12)
         val label = v.badge()
         if (label.isNotEmpty()) {
             // a live video: a pulsing white dot before the word, as YouTube's

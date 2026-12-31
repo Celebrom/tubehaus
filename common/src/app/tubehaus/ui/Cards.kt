@@ -302,7 +302,7 @@ fun HeroCard(v: Video, app: AppState, queue: List<Video> = emptyList()) {
     ) {
         Img(if (phone || app.platform.weak) v.thumb else v.thumbHigh, Modifier.fillMaxSize())
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color(0xD9000000))))
-        if (watched) WatchedBadge(tv = LocalPlatform.current.tv)
+        StateBadge(app, v.id, watched, tv = LocalPlatform.current.tv)
         val label = v.badge()
         if (label.isNotEmpty()) Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.TopEnd).padding(12.dp).background(if (v.live) Red else Color(0xB3000000), Round(6.dp))

@@ -207,8 +207,10 @@ private fun SimpleSearch(app: AppState) {
 @Composable
 private fun SimpleSaved(app: AppState) {
     val lib by app.store.lib.state.collectAsState()
-    SimpleList(app, lib.wl.map { it.video() }, false, Sym.WatchLater.outline,
-        tr("Nothing saved yet. Videos you add to Watch later show up here."))
+    androidx.compose.runtime.CompositionLocalProvider(LocalLaterBadge provides false) {
+        SimpleList(app, lib.wl.map { it.video() }, false, Sym.WatchLater.outline,
+            tr("Nothing saved yet. Videos you add to Watch later show up here."))
+    }
 }
 
 /**

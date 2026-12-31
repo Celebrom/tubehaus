@@ -1043,8 +1043,9 @@ private fun SettingsRows(
         }
         r.row("about", tr("What's new") + " changelog") { SItem(tr("What's new"), tr("What changed in the last versions")) { app.showWhatsNew() } }
         r.row("about", "TubeHaus version") {
-            SItem("TubeHaus $VERSION",
-                if (RecSync.on(s)) tr("It talks to YouTube directly, with no tracking. Your library and recommendations are shared only with your own TubeHaus server, and Home is still worked out on this device.")
+            val own = app.platform.buildName
+            SItem(if (own.isEmpty()) "TubeHaus $VERSION" else "$BRAND $own",
+                (if (own.isEmpty()) "" else tr("Based on {v}.").replace("{v}", "TubeHaus $VERSION") + " ") + if (RecSync.on(s)) tr("It talks to YouTube directly, with no tracking. Your library and recommendations are shared only with your own TubeHaus server, and Home is still worked out on this device.")
                 else tr("Everything happens on this device: it talks to YouTube directly, with no TubeHaus server, no account and no tracking. Your library and recommendations never leave it.")) {
                 app.platform.openExternal("https://github.com/biolend83/tubehaus/tree/android-app")
             }

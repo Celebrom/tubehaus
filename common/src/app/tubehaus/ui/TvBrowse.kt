@@ -117,7 +117,7 @@ internal fun TvCard(
                 val (_, watched) = rememberWatchUi(app, v.id)
                 Box(Modifier.fillMaxSize().clip(Round(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
                     Text(v.badge(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (watched) WatchedBadge(tv = true)
+                    StateBadge(app, v.id, watched, tv = true)
                 }
             } else Thumb(v, app, Modifier.fillMaxSize(), rounded = 12)
             // the ⋮ menu, opened by holding OK or pressing Menu; it has no button of its own on a TV

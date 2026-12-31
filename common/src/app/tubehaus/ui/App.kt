@@ -584,7 +584,7 @@ internal fun Shell(app: AppState) {
                         is Screen.Watch -> WatchScreen(app)
                         is Screen.Channel -> ChannelScreen(app, cur.id, cur.name)
                         is Screen.Playlist -> PlaylistScreen(app, cur.id, cur.title, cur.seed)
-                        is Screen.Local -> LocalListScreen(app, cur.key)
+                        is Screen.Local -> androidx.compose.runtime.CompositionLocalProvider(LocalLaterBadge provides (cur.key != "wl")) { LocalListScreen(app, cur.key) }
                         Screen.Downloads -> DownloadsScreen(app)
                         is Screen.Topic -> TopicScreen(app, cur.key)
                         Screen.Music -> MusicScreen(app)

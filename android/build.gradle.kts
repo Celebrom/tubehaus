@@ -17,8 +17,8 @@ android {
         applicationId = "app.tubehausplus"
         minSdk = 25
         targetSdk = 36
-        versionCode = appVersionCode * 100 + (findProperty("plus") ?: "1").toString().toInt()
-        versionName = "$appVersion-plus" + (findProperty("plus") ?: "1")
+        versionCode = appVersionCode * 100 + providers.gradleProperty("celevision.build").get().toInt()
+        versionName = providers.gradleProperty("celevision.version").get()
         // -PsabrOnly=true: a test build that plays every video the SABR way
         val sabrOnly = (findProperty("sabrOnly") ?: "false").toString()
         manifestPlaceholders["sabrOnly"] = sabrOnly
