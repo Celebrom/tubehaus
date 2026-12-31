@@ -46,9 +46,13 @@ export const ready = LANG === "en" || LANG === "ko" ? Promise.resolve()
 /** "언어 · Language" - the English word stays, so a wrong language can always be found again */
 export const langLabel = () => (LANG === "en" ? "Language" : $t("언어") + " · Language");
 
+// TubeHaus+ goes by Celevision. What is said of the project itself (who makes it, its designs) keeps its name
+const brand = (ko, s) => (typeof s === "string" && s.includes("TubeHaus") && !/TubeHaus 1\.5|GitHub|오픈소스|후원|Discord/.test(ko) ? s.replace(/TubeHaus\+?/g, "Celevision") : s);
+
 /** $t("{0}개 더보기", 12) -> "12 more" ... the Korean text is the key. */
 export function $t(ko, ...args) {
   let s = LANG === "ko" ? ko : (dict[ko] ?? en[ko] ?? ko);
+  s = brand(ko, s);
   if (args.length) s = s.replace(/\{(\d)\}/g, (m, i) => (args[i] ?? ""));
   return s;
 }

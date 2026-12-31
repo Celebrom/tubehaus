@@ -45,7 +45,7 @@ assert.deepEqual(run(["en-US"]).timers, [10000]);
 
 // the tab title: set right after <title>, from the language the first script chose
 const titleSrc = html.match(/<title>[^<]*<\/title>\s*<script>([\s\S]*?)<\/script>/)[1];
-for (const [lang, want] of [["en", "TubeHaus"], ["pl", "TubeHaus"], ["ko", "튜브하우스"]]) {
+for (const [lang, want] of [["en", "Celevision"], ["pl", "Celevision"], ["ko", "튜브하우스"]]) {
   const doc = { documentElement: { lang }, title: "튜브하우스" };
   new Function("document", titleSrc)(doc);
   assert.equal(doc.title, want, lang);

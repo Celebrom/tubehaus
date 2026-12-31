@@ -1,5 +1,5 @@
 // Entry point: header (search, notifications, account), side menu, routes, global shortcuts
-import { $, $$, esc, icon, api, lib, settings, local, toast, thumb, normVideo, ago, modeReady, siteName, pickName, LINKS, androidApp, APP_FILE, LOGO, SERVER_VERSION, releaseUrl, GUEST, toGate, incognito } from "./util.js";
+import { $, $$, esc, icon, api, lib, settings, local, toast, thumb, normVideo, ago, modeReady, siteName, pickName, NAME, LINKS, androidApp, APP_FILE, LOGO, SERVER_VERSION, releaseUrl, GUEST, toGate, incognito } from "./util.js";
 import { dialog } from "./core.js";
 import { libAll, musicLists } from "./locallib.js";
 import { player, routes, state, loadLib, navigate, render, renderGuideSubs, popup, mi, keysDialog, initCardHover, initLoadAhead, markRestore, saveScroll, known, remember, videoMenu, pageCleanup } from "./core.js";
@@ -23,7 +23,12 @@ modeReady.then(() => {
   if (document.title === $t("튜브하우스")) document.title = siteName();
   for (const a of document.querySelectorAll(".logo[aria-label]")) a.setAttribute("aria-label", siteName());
   // the header logo shows the instance's name too (HT_NAME, or the name set in Server settings)
-  for (const s of document.querySelectorAll(".logo > span")) s.textContent = siteName();
+  // (without one, the drawn name Celevision stands alone)
+  if (NAME || LOGO) for (const s of document.querySelectorAll(".logo > span")) {
+    s.textContent = siteName();
+    s.hidden = false;
+    if (!LOGO) s.parentElement.querySelector(".logo-word")?.remove();
+  }
   // and its own picture (HT_LOGO) in place of the house
   if (LOGO) for (const ic of document.querySelectorAll(".logo > .logo-ic")) {
     const img = document.createElement("img");

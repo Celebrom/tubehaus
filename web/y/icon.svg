@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#14283f"/>
-  <path d="M72 244 256 82l184 162h-42v184H114V244z" fill="#2dd4bf"/>
-  <path d="M204 428V312a52 52 0 0 1 104 0v116z" fill="#14283f"/>
-  <path d="m226 286 58 26-58 26z" fill="#fff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 126 126">
+  <defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1B2140"/><stop offset="1" stop-color="#0A0D1C"/></linearGradient>
+  <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="64.4" y2="70"><stop stop-color="#3DF0D0"/><stop offset="1" stop-color="#1FA6E8"/></linearGradient></defs>
+  <rect width="126" height="126" rx="27.72" fill="url(#b)"/>
+  <g transform="translate(30.8 28)" fill="url(#c)"><path d="M64.4 0 L16.8 0 A16.8 16.8 0 0 0 0 16.8 L0 53.2 A16.8 16.8 0 0 0 16.8 70 L64.4 70 L50.2 55.8 L16.8 55.8 A2.6 2.6 0 0 1 14.2 53.2 L14.2 16.8 A2.6 2.6 0 0 1 16.8 14.2 L50.2 14.2 Z"/><path d="M44.54 26.72 Q44.54 24.12 46.78 25.45 L60.64 33.67 Q62.88 35 60.64 36.33 L46.78 44.55 Q44.54 45.88 44.54 43.28 Z"/></g>
 </svg>

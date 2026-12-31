@@ -48,6 +48,11 @@ img { display: block; }
 .m-start { display: flex; align-items: center; gap: 16px; flex: none; }
 .logo { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 2px; }
 .logo-ic { width: 29px; height: 20px; }
+/* TubeHaus+: the name Celevision, its C the icon's */
+.logo-ic.logo-word { width: auto; height: 23px; margin-right: 2px; }
+.lw1 { stop-color: #0C9C88; } .lw2 { stop-color: #1767CC; }
+html[data-theme="dark"] .lw1 { stop-color: #3DF0D0; } html[data-theme="dark"] .lw2 { stop-color: #1FA6E8; }
+@media (max-width: 480px) { .logo-word ~ sup { display: none; } }   /* no room for the country next to it */
 .logo-ic.logo-own { width: auto; max-width: 96px; height: 24px; object-fit: contain; }
 .logo span { font-size: 20px; font-weight: 700; letter-spacing: -1px; }
 .logo sup { font-size: 10px; color: var(--fg2); margin: -14px 0 0 2px; }

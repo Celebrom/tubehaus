@@ -1196,7 +1196,7 @@ export function settingsPage(page) {
   const hide = (k, label, s = "") => `<label class="sx-row"><span class="sx-tx"><b>${label}</b>${sub(s)}</span><input type="checkbox" class="sw" data-inv="${k}" ${S[k] === false ? "checked" : ""}></label>`;
   const sections = [
     // TubeHaus+'s own settings, together as in the app
-    ["plus", "add", "TubeHaus+", `
+    ["plus", "add", "Celevision", `
       ${row($t("Starting tab"), seg("startTab", [["home", $t("홈"), "home"], ["subs", $t("구독 (메뉴)"), "subs"], ["wl", $t("나중에 볼 동영상"), "later"], ["you", $t("나"), "libr"]]), $t("What TubeHaus opens on"), "wide")}
       ${tog("hideShorts", $t("쇼츠 숨기기"), $t("No Shorts tab"))}
       ${hide("homeShorts", $t("Hide Shorts in Home"), $t("No row of Shorts on Home"))}
@@ -1492,7 +1492,7 @@ export function settingsPage(page) {
   androidApp().then((app) => {
     const box = $(".sx-app", page);
     if (!app || !box) return;
-    box.innerHTML = `<span class="sx-tx"><b>${$t("Android app")}</b><small>TubeHaus+ ${esc(app.version)}</small></span><a class="pill ghost" href="${APP_FILE}" download>${$t("Download")}</a>`;
+    box.innerHTML = `<span class="sx-tx"><b>${$t("Android app")}</b><small>Celevision ${esc(app.version)}</small></span><a class="pill ghost" href="${APP_FILE}" download>${$t("Download")}</a>`;
     box.hidden = false;
   });
   $(".sx-sound", page).onclick = async () => (await import("./soundui.js")).soundDialog();

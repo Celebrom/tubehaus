@@ -228,7 +228,7 @@ export let INSTANCE_PUBLIC = false;
 export let STREAM_SERVERS = [];         // the places its videos can come from (health), when there is a choice
 export let SERVER_MAX_H = Infinity;     // the operator's quality cap (HT_MAX_HEIGHT), to save bandwidth
 // the instance's own name (HT_NAME) and extra menu links (HT_LINKS)
-let NAME = "";
+export let NAME = "";
 export let LINKS = [];
 // TubeHaus+: the Android app this server hands out (y/app/app.json says which version); null when it has none
 export const APP_FILE = "/y/app/TubeHausPlus.apk";
@@ -248,7 +248,7 @@ export let KEEP = false;
 export let SERVER_SETTINGS = false;
 // a name may come in several languages, {"ko": "홈튜브", "en": "HomeTube"}: the interface language, else English, else the first
 export const pickName = (v) => !v || typeof v === "string" ? v || "" : String(v[LANG] ?? v.en ?? Object.values(v)[0] ?? "");
-export const siteName = () => pickName(NAME) || $t("튜브하우스") + "+";
+export const siteName = () => pickName(NAME) || $t("튜브하우스");
 export const modeReady = fetch("/api/p/health", { credentials: "same-origin" })
   .then((r) => (r.ok ? r.json() : {})).then((h) => {
     PUBLIC = INSTANCE_PUBLIC = !!h.public;
