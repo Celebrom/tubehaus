@@ -49,7 +49,7 @@
 <script>/* and their stylesheets: y/legacy.js rewrites them */if(window.CSS&&!CSS.supports("color","color-mix(in srgb, red 50%, blue)"))addEventListener("DOMContentLoaded",function(){var j=document.createElement("script");j.src="/y/legacy.js?v=__V__";document.head.appendChild(j)});</script>
 <script>
   // apply the theme early so the first paint does not flash white
-  try { var s = JSON.parse(localStorage.getItem("yt.settings") || "{}"), t = s.theme || "light";
+  try { var s = JSON.parse(localStorage.getItem("yt.settings") || "{}"), t = s.theme || "system";
     if (t === "system") t = matchMedia("(prefers-color-scheme: light)").matches ? (s.themeLight || "light") : (s.themeDark || "dark");
     // the glass themes: the dark or light colours plus spatial.css
     if (t === "spatial" || t === "spatial-light") { document.documentElement.classList.add("spatial"); if (t === "spatial-light") document.documentElement.classList.add("spatial-light"); t = t === "spatial" ? "dark" : "light"; }
@@ -58,7 +58,7 @@
     document.documentElement.dataset.look = document.documentElement.classList.contains("spatial") || String(s.look) === "1" ? "1" : "2";
     // calm mode: subscriptions only, no Shorts / trending / recommendations (set before the first paint)
     if (s.calm) document.documentElement.classList.add("calm");
-    if (s.hideMusic) document.documentElement.classList.add("no-music");
+    if (s.hideMusic !== false) document.documentElement.classList.add("no-music");
     if (s.hideShorts) document.documentElement.classList.add("no-shorts");
     if (s.hideLogo) document.documentElement.classList.add("no-logo");
     // Arabic reads right to left: set before the first paint, as y/i18n.js does

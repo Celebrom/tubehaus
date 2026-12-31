@@ -64,10 +64,10 @@ const DEFAULTS = {
   lang: "auto",           // interface language: auto = the browser's
   look: "2",              // design: 2 = TubeHaus 2.0 (as in the apps), 1 = the Flow look before it
   smart: true,            // "this video at a glance" under a video
-  theme: "light",         // light | dark | system | spatial | spatial-light (default: light, like classic YouTube)
+  theme: "system",        // light | dark | system | spatial | spatial-light (TubeHaus+: follows the device)
   themeLight: "light",    // following the system: the light theme it uses (light | spatial-light) (#78)
   themeDark: "dark",      // ... and the dark one (dark | spatial)
-  autoplay: true,         // autoplay the next video
+  autoplay: false,        // autoplay the next video (TubeHaus+: off until switched on)
   calm: false,            // calm mode: subscriptions only, no Shorts, trending or recommendations, no autoplay
   quality: "auto",        // auto | 4320 | 2160 | 1440 | 1080 | 720 | 480 | 360 | 240 | 144
   fpsPref: "",            // #411: "" 60 fps first (as before) | "res" resolution first, 60 fps at that size
@@ -103,7 +103,7 @@ const DEFAULTS = {
   miniStay: false,        // while the mini player shows, a video clicked elsewhere plays in it (#688)
   annotations: true,
   trTitles: false,        // video titles written in another script, shown in the interface language (asked through the server)
-  hideMusic: false,       // no Music tab
+  hideMusic: true,        // no Music tab (TubeHaus+: hidden until switched on)
   hideShorts: false,      // TubeHaus+: no Shorts tab (Home and Subscriptions have switches of their own)
   hideShortsSubs: false,  // TubeHaus+: no Shorts from the channels you follow
   startTab: "home",       // TubeHaus+: what the site opens on: home | subs | wl | you
