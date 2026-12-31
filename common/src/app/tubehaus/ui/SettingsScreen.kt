@@ -392,6 +392,7 @@ private fun SettingsRows(
         if (!app.platform.tv) r.row("plus", tr("Hide Shorts in Home")) { Toggle(tr("Hide Shorts in Home"), tr("No row of Shorts on Home"), "shorts" in s.homeHidden || s.calm) { b ->
             set { it.copy(homeHidden = if (b) (it.homeHidden + "shorts").distinct() else it.homeHidden - "shorts") } } }
         if (!app.platform.tv) r.row("plus", tr("Hide Shorts in Subscriptions")) { Toggle(tr("Hide Shorts in Subscriptions"), tr("No Shorts from the channels you follow"), s.hideShortsSubs || s.calm) { b -> set { it.copy(hideShortsSubs = b) } } }
+        if (app.platform.touch && !app.platform.tv) r.row("plus", tr("Swipe left for Watch later") + " gesture save") { Toggle(tr("Swipe left for Watch later"), tr("In Home and Subscriptions, a video pulled left is saved to Watch later"), s.swipeLater) { b -> set { it.copy(swipeLater = b) } } }
         if (!app.platform.tv) r.row("plus", tr("Load ahead while scrolling") + " preload render pictures thumbnails scroll fast") {
             Seg(tr("Load ahead while scrolling"), "${s.loadAhead}", listOf("0" to tr("Off"), "5" to "5", "10" to "10", "20" to "20", "30" to "30")) { c -> set { it.copy(loadAhead = c.toInt()) } }
         }

@@ -569,9 +569,9 @@ internal fun Shell(app: AppState) {
                       }
                   }) { places.Keep(app.reload.value, cur) { key(app.reload.value) {
                     when (cur) {
-                        Screen.Home -> HomeScreen(app)
+                        Screen.Home -> androidx.compose.runtime.CompositionLocalProvider(LocalSwipeLater provides true) { HomeScreen(app) }
                         Screen.Shorts -> ShortsScreen(app)
-                        Screen.Subs -> SubsScreen(app)
+                        Screen.Subs -> androidx.compose.runtime.CompositionLocalProvider(LocalSwipeLater provides true) { SubsScreen(app) }
                         Screen.Library -> LibraryScreen(app)
                         Screen.Settings -> SettingsScreen(app)
                         Screen.Learned -> LearnedScreen(app)
@@ -595,7 +595,7 @@ internal fun Shell(app: AppState) {
                         is Screen.Artist -> ArtistScreen(app, cur.id, cur.name)
                         is Screen.SettingsPage -> SettingsPageScreen(app, cur.key)
                         Screen.Stats -> StatsScreen(app)
-                        Screen.Recommended -> HomeScreen(app)
+                        Screen.Recommended -> androidx.compose.runtime.CompositionLocalProvider(LocalSwipeLater provides true) { HomeScreen(app) }
                         Screen.Notifications -> NotificationsScreen(app)
                         Screen.Perks -> PerksScreen(app)
                     } } }

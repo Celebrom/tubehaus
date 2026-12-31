@@ -303,6 +303,8 @@ data class Settings(
     val loadAhead: Int = 10,
     /** TubeHaus+: the tab the app opens on: "" = Home, "subs", "wl", "library" */
     val startTab: String = "",
+    /** Celevision: in Home and Subscriptions, a video swiped left goes to Watch later (ui/SwipeLater.kt) */
+    val swipeLater: Boolean = true,
     val hideRelated: Boolean = false,
     /** phones: what comes next under the video as big cards (as YouTube's app), not rows with a small picture */
     val relatedCards: Boolean = false,

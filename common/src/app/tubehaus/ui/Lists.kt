@@ -313,7 +313,7 @@ fun ItemGrid(
         val cell: @Composable (Int, Item) -> Unit = { i, it ->
             Box((if (tv && it.id == list[0].id) Modifier.focusRequester(first) else Modifier).arrive(it.id, i, seen).let { m -> if (it is Video && watchedDim(app, it)) m.alpha(0.45f) else m }) {
                 when (it) {
-                    is Video -> if (rows) VideoRow(it, app, queue = if (playsOn) after(list, i) else emptyList(), thumbWidth = if (big) bigThumb else 168.dp, big = big,
+                    is Video -> SwipeLater(it, app) { if (rows) VideoRow(it, app, queue = if (playsOn) after(list, i) else emptyList(), thumbWidth = if (big) bigThumb else 168.dp, big = big,
                         // all of the list in the watch page's box, the videos before this one too, under its name
                         onClick = if (playsOn) ({ app.watch(it, after(list, i), listName, before = before(list, i)) }) else null)
                         // TV: the big-screen card, which grows in a white frame when chosen
@@ -322,6 +322,7 @@ fun ItemGrid(
                         // a computer: YouTube's website's card (no box), whatever the design
                         else if (look == 3 && !app.desk) BigCard(it, app)
                         else VideoCard(it, app, queue = if (playsOn) after(list, i) else emptyList(), earlier = if (playsOn) before(list, i) else emptyList())
+                    }
                     is Channel -> ChannelRow(it, app)
                     is Playlist -> PlaylistRow(it, app)
                 }

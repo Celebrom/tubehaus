@@ -348,8 +348,10 @@ private fun YtFeed(app: AppState, items: List<Item>, loading: Boolean, onEnd: su
             for ((i, v) in videos.withIndex()) {
                 if (i == 2 && shorts) item(key = "shorts") { ShortsShelf(app, 12.dp) }
                 item(key = v.id, contentType = if (compact) 1 else 0) {
-                    if (compact) Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { VideoRow(v, app, videos, thumbWidth = 160.dp) }
-                    else VideoCard(v, app, videos)
+                    SwipeLater(v, app) {
+                        if (compact) Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) { VideoRow(v, app, videos, thumbWidth = 160.dp) }
+                        else VideoCard(v, app, videos)
+                    }
                 }
             }
             if (videos.size <= 2 && shorts) item(key = "shorts") { ShortsShelf(app, 12.dp) }
