@@ -391,8 +391,7 @@ function langPicker(first) {
   }, 50);
 }
 if (FIRST_VISIT) setTimeout(() => langPicker(true), 300);
-import("./kofi.js").then((m) => m.kofiMaybe()).catch(() => {
-});
+// Celevision: no word asking for support
 addEventListener("keydown", (e) => {
   if (e.target.closest("input,textarea,select,[contenteditable]")) return;
   if (document.documentElement.classList.contains("mfull-open")) return;
