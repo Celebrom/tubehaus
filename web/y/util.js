@@ -107,6 +107,7 @@ const DEFAULTS = {
   hideShorts: false,      // TubeHaus+: no Shorts tab (Home and Subscriptions have switches of their own)
   hideShortsSubs: false,  // TubeHaus+: no Shorts from the channels you follow
   startTab: "home",       // TubeHaus+: what the site opens on: home | subs | wl | you
+  corners: "square",      // TubeHaus+: square | round (y/corners.js)
   loadAhead: 10,          // TubeHaus+: rows whose pictures (and cards) are ready before they scroll in; 0 = as TubeHaus
   hideLogo: false,        // no logo in the top bar and the side menu
   homeShorts: true,       // Home: the Shorts row (#259)

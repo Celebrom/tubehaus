@@ -1201,6 +1201,7 @@ export function settingsPage(page) {
       ${tog("hideShorts", $t("쇼츠 숨기기"), $t("No Shorts tab"))}
       ${hide("homeShorts", $t("Hide Shorts in Home"), $t("No row of Shorts on Home"))}
       ${tog("hideShortsSubs", $t("Hide Shorts in Subscriptions"), $t("No Shorts from the channels you follow"))}
+      ${row($t("Corners"), seg("corners", [["round", $t("Rounded")], ["square", $t("Square")]]), $t("Of the pictures, buttons and boxes"), "wide")}
       ${row($t("Load ahead while scrolling"), seg("loadAhead", [[0, $t("끄기")], [5, "5"], [10, "10"], [20, "20"], [30, "30"]]), $t("Rows made ready before they scroll in"), "wide")}
       <div class="sx-row sx-app" hidden></div>
       <div class="sx-row sx-server" hidden><span class="sx-tx"><b>${$t("서버 설정")}</b><small>${$t("Accounts, invites and the server's options")}</small></span><a class="pill ghost" href="/y/server.html">${$t("열기")}</a></div>`],

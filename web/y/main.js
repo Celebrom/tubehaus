@@ -270,6 +270,7 @@ const applyHidden = () => {
   document.documentElement.classList.toggle("no-logo", !!settings.hideLogo);
 };
 applyHidden();
+addEventListener("settings", (e) => { if (e.detail === "corners") window.thCorners?.(settings.corners !== "round"); });
 addEventListener("settings", (e) => { if (e.detail === "hideMusic" || e.detail === "hideShorts" || e.detail === "hideLogo") applyHidden(); });
 // its own file: it needs regular expressions older TV browsers don't have, and those just go without it
 modeReady.then((pub) => { if (!pub) import("./titletr.js").then((m) => m.startTitleTr()).catch(() => { }); });
