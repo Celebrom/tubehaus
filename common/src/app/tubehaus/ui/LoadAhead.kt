@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import app.tubehaus.engine.Item
 import app.tubehaus.engine.Video
+import app.tubehaus.rec.Lengths
 import app.tubehaus.engine.imageUrl
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
@@ -44,6 +45,8 @@ internal fun LoadAhead(app: AppState, items: List<Item>, keyOf: (Item) -> Any = 
                 // left far behind in a fast scroll: no longer worth its turn. On the screen now: left to finish
                 val keep = want.toHashSet().apply { addAll(first..last) }
                 asked.keys.filter { it !in keep }.forEach { i -> asked.remove(i)?.forEach { it.dispose() } }
+                // a length that isn't known yet is asked for now too, not once its card is on the screen
+                for (i in want) if (i !in asked) (items[i] as? Video)?.let { Lengths.want(it) }
                 for (i in want) if (i !in asked) asked[i] = pictures(app, items[i]).map {
                     loader.enqueue(ImageRequest.Builder(ctx).data(imageUrl(it)).build())
                 }

@@ -8,6 +8,7 @@ import app.tubehaus.engine.Video
 import app.tubehaus.engine.at
 import app.tubehaus.engine.bool
 import app.tubehaus.engine.long
+import app.tubehaus.engine.int
 import app.tubehaus.engine.str
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -57,6 +58,14 @@ internal fun shortVideos(text: String): List<Video> =
         runCatching { storeJson.decodeFromJsonElement(Meta.serializer(), JsonObject(o)).video().copy(short = true) }.getOrNull()
             ?.takeIf { Watched.isValidVideoId(it.id) && it.publishedAt > 0 }
     }.distinctBy { it.id }
+
+/** Celevision: video id -> seconds, for the videos of the server's /yt/feed whose length it knows */
+internal fun feedLengths(text: String): Map<String, Int> =
+    ((storeJson.parseToJsonElement(text) as? JsonObject)?.get("items") as? JsonArray).orEmpty().mapNotNull { e ->
+        val id = e.at("id").str ?: return@mapNotNull null
+        val sec = e.at("len").int ?: return@mapNotNull null
+        if (sec > 0 && Watched.isValidVideoId(id)) id to sec else null
+    }.toMap()
 
 /** why the server made no account, from its answer (accounts/server_settings.py auth_signup); null when it says something else */
 internal fun signUpProblem(answer: String): String? {
@@ -285,7 +294,11 @@ class ServerSync(private val store: Store, private val scope: CoroutineScope,
         val (base, h) = endpoint() ?: return@forThisPerson emptyList()
         try {
             val text = PersonNet.get("$base/api/p/yt/feed", h)
-            withContext(work) { shortVideos(text) }
+            withContext(work) {
+                // the server has asked for the lengths already: they are there before the cards, not one channel at a time
+                app.tubehaus.rec.Lengths.learn(feedLengths(text))
+                shortVideos(text)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

@@ -262,6 +262,8 @@ class Store(dir: Path) {
     val queue = JsonFile(dir / "sync-queue.json", ListSerializer(SyncOp.serializer()), emptyList(), scope)
     /** channel id -> its picture, for cards whose list came without one (see channelAvatar) */
     val avatars = JsonFile(dir / "avatars.json", MapSerializer(String.serializer(), String.serializer()), emptyMap(), scope)
+    /** Celevision: video id -> seconds, for the subscription feed, which comes without them (rec/Lengths.kt) */
+    val lengths = JsonFile(dir / "lengths.json", MapSerializer(String.serializer(), Int.serializer()), emptyMap(), scope)
     /** watch time by day (Wellbeing, the recap) */
     val stats = JsonFile(dir / "stats.json", WatchStats.serializer(), WatchStats(), scope)
     /** the music tab's recent songs, searches and pages */
@@ -717,7 +719,7 @@ class Store(dir: Path) {
      */
     fun eraseAll() {
         val keep = settings.value.let { Triple(it.lang, it.region, it.dark) }
-        for (f in listOf(lib, taste, profiles, ownTaste, queue, stats, music, avatars, settings)) f.reset()
+        for (f in listOf(lib, taste, profiles, ownTaste, queue, stats, music, avatars, lengths, settings)) f.reset()
         settings.update { it.copy(lang = keep.first, region = keep.second, dark = keep.third) }
         settings.flushNow()
     }

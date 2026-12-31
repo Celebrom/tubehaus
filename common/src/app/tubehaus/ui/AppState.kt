@@ -303,6 +303,7 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
 
     val feed = Feed(store, platform.weak, readShorts = { sync.feedShorts() }, shortsFile = platform.dataDir / "sub-shorts.json", feedFile = platform.dataDir / "sub-feed.json")
     val rec = Recommender(store, feed)
+    init { app.tubehaus.rec.Lengths.keepIn(store.lengths) }
     val near by lazy { NearbyHub(this) }
     /** send to TV through the connected TubeHaus server */
     val serverCast by lazy { ServerCast(this) }

@@ -39,7 +39,22 @@ object Lengths {
     /** the lengths in a list that was read anyway */
     fun learn(videos: List<Video>) {
         val found = videos.filter { it.lengthSec > 0 }.associate { it.id to it.lengthSec }
-        if (found.isNotEmpty()) known.putAll(found)
+        learn(found)
+    }
+
+    /** Celevision: where the lengths are kept between starts, so the cards have them as soon as they are drawn */
+    @kotlin.concurrent.Volatile private var file: app.tubehaus.data.JsonFile<Map<String, Int>>? = null
+
+    fun keepIn(f: app.tubehaus.data.JsonFile<Map<String, Int>>) {
+        file = f
+        if (f.value.isNotEmpty()) known.putAll(f.value)
+    }
+
+    fun learn(found: Map<String, Int>) {
+        val new = found.filter { (id, sec) -> known[id] != sec }
+        if (new.isEmpty()) return
+        known.putAll(new)
+        file?.update { lengthsKept(it, new) }
     }
 
     fun feedRead() { round++ }
@@ -106,4 +121,10 @@ internal class LengthAnswers {
         /** a new video can be in the RSS feed some minutes before it is in its channel's tab */
         const val LAG = 5 * 60_000L
     }
+}
+
+/** [old] with [new] added, the newest last; past [max] the oldest go */
+internal fun lengthsKept(old: Map<String, Int>, new: Map<String, Int>, max: Int = 10_000): Map<String, Int> {
+    val all = (old - new.keys) + new
+    return if (all.size <= max) all else all.entries.drop(all.size - max).associate { it.key to it.value }
 }
