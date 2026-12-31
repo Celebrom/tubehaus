@@ -1004,7 +1004,7 @@ private fun SettingsRows(
             }
         }
         r.row("about", tr("Check for updates") + " update") {
-            Toggle(tr("Check for updates"), tr("Each time the app opens, on GitHub: a newer version, and fixes for when YouTube changes something. Nothing about you is sent."), s.checkUpdates) { b -> set { it.copy(checkUpdates = b) } }
+            Toggle(tr("Check for updates"), if (app.platform.buildNumber > 0) tr("Each time the app opens: a newer TubeHaus+ from your server, and fixes for when YouTube changes something") else tr("Each time the app opens, on GitHub: a newer version, and fixes for when YouTube changes something. Nothing about you is sent."), s.checkUpdates) { b -> set { it.copy(checkUpdates = b) } }
         }
         r.row("about", tr("Check now") + " update") { SItem(tr("Check now"), tr("See if a newer version is out")) { app.checkForUpdates(now = true, quiet = false) } }
         app.platform.engineVersion()?.let { first ->

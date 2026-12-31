@@ -36,5 +36,6 @@ internal val PLUS_FR: Map<String, String> = mapOf(
     "New account notifications" to "Notifications de nouveaux comptes",
     "For the server's owner: a notification when someone makes an account on it" to "Pour le propriétaire du serveur : une notification quand quelqu'un y crée un compte",
     "New account on your server" to "Nouveau compte sur votre serveur",
+    "Each time the app opens: a newer TubeHaus+ from your server, and fixes for when YouTube changes something" to "À chaque ouverture : une nouvelle version de TubeHaus+ sur votre serveur, et des correctifs quand YouTube change quelque chose",
     "Manage accounts" to "Gérer les comptes",
 )

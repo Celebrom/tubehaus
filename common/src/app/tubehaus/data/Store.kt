@@ -246,7 +246,7 @@ class Store(dir: Path) {
     private val scope = CoroutineScope(SupervisorJob() + Sys.IO + kotlinx.coroutines.CoroutineExceptionHandler { _, e -> Diag.note("store", e) })
     val lib = JsonFile(dir / "library.json", Library.serializer(), Library(), scope)
     val taste = JsonFile(dir / "taste.json", Taste.serializer(), Taste(), scope)
-    val settings = JsonFile(dir / "settings.json", Settings.serializer(), Settings(), scope)
+    val settings = JsonFile(dir / "settings.json", Settings.serializer(), startSettings(), scope)
     /**
      * Incognito (#416): until it's switched off or the app closes, nothing watched or searched is remembered
      * (history, resume points, watch time, recommendations); subscribing, likes and playlists still work
@@ -316,7 +316,7 @@ class Store(dir: Path) {
             val text = FileSystem.SYSTEM.read(f) { readUtf8() }
             runCatching { storeJson.decodeFromString(Settings.serializer(), text) }.getOrNull()
         }
-    private fun usual(s: Settings) = Settings(lang = s.lang, region = s.region, dark = s.dark)
+    private fun usual(s: Settings) = startSettings(lang = s.lang, region = s.region, dark = s.dark)
 
     /** one at a time: a switch, and what is left of one */
     private val moving = SysLock()
