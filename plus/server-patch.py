@@ -70,27 +70,87 @@ def yt_feed_one(cid):'''),
         return {"items": items, "updated"'''),
 ]
 
+# Celevision: what a video without a length is: one still to come (and when), live now, or one whose length the server
+# gave up on after asking once. Asked again until it is known
+STATE_EDITS = [
+    (FEED1, 'for k in ("len", "lenAsked"):', 'for k in ("len", "lenAsked", "upcoming", "premiereTimestamp", "live", "askedAt", "asks"):'),
+    (FEED1, '''    recent = time.time() - 14 * 86400
+    for e in [e for e in out if not e.get("len") and not e["short"] and not e.get("lenAsked") and e["published"] > recent]:
+        if _FEED_ASK["left"] <= 0:
+            break
+        _FEED_ASK["left"] -= 1
+        e["lenAsked"] = True
+        try:
+            e["len"] = int(json.loads(_inv(f"/api/v1/videos/{e['id']}", 20)).get("lengthSeconds") or 0)
+        except Exception:
+            pass
+''', '''    now = time.time()
+    for e in [e for e in out if not e.get("len") and not e["short"] and _state_due(e, now)]:
+        if _FEED_ASK["left"] <= 0:
+            break
+        _FEED_ASK["left"] -= 1
+        _ask_state(e, now)
 
-def main():
+
+def _state_due(e, now):
+    """Celevision: whether to ask (again) what this video without a length is"""
+    age, start = now - e.get("askedAt", 0), e.get("premiereTimestamp") or 0
+    if e.get("live"):
+        return age > 800                    # each refresh, until it has ended and has its length
+    if e.get("upcoming"):
+        if start > now:
+            return age > 6 * 3600           # it may be moved
+        return age > (800 if start > now - 86400 else 3600)
+    return e["published"] > now - 14 * 86400 and age > (3000 if e.get("asks", 0) < 5 else 86400)
+
+
+def _ask_state(e, now):
+    """Celevision: upcoming (with its start when YouTube says it), live, or its length, from the video itself"""
+    e.update(askedAt=int(now), asks=e.get("asks", 0) + 1)
+    try:
+        d = yt_call("player", {"videoId": e["id"]})
+        vd = d.get("videoDetails")
+        if not vd:
+            return
+        for k in ("upcoming", "premiereTimestamp", "live"):
+            e.pop(k, None)
+        if vd.get("isUpcoming"):
+            e["upcoming"] = True
+            start = _dig(d, "microformat", "playerMicroformatRenderer", "liveBroadcastDetails", "startTimestamp")
+            if start:
+                e["premiereTimestamp"] = int(datetime.datetime.fromisoformat(start.replace("Z", "+00:00")).timestamp())
+        elif vd.get("isLive"):
+            e["live"] = True
+        else:
+            e["len"] = int(vd.get("lengthSeconds") or 0)
+    except Exception as ex:
+        log("ytfeed", f"{e['id']} state FAIL {repr(ex)[:100]}")
+'''),
+]
+
+
+def main(what, edits):
     files = {}
-    for name, old, new in EDITS:
+    for name, old, new in edits:
         p = os.path.join(ROOT, name)
         s = files.get(p) or open(p, encoding="utf-8").read()
         if new in s:
-            print("[local] keep-shorts: already applied")
+            print(f"[local] {what}: already applied")
             return
         if s.count(old) != 1:
-            print("[local] keep-shorts: NOT applied, TubeHaus's code has changed in " + name)
+            print(f"[local] {what}: NOT applied, TubeHaus's code has changed in {name}")
             return
         files[p] = s.replace(old, new)
     for p, s in files.items():
         compile(s, p, "exec")
     for p, s in files.items():
         open(p, "w", encoding="utf-8").write(s)
-    print("[local] keep-shorts: applied")
+    print(f"[local] {what}: applied")
 
 
-try:
-    main()
-except Exception as ex:
-    print("[local] keep-shorts: NOT applied, %r" % ex)
+# each on its own: when TubeHaus changes one of these places, the other still works
+for what, edits in (("keep-shorts", EDITS), ("video-state", STATE_EDITS)):
+    try:
+        main(what, edits)
+    except Exception as ex:
+        print(f"[local] {what}: NOT applied, {ex!r}")
