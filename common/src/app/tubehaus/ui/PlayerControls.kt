@@ -270,6 +270,8 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
     /** the speed while held (2x, or what sliding picked) */
     var holdSpeed by remember { mutableStateOf(2f) }
     var settings by remember { mutableStateOf(false) }
+    // the page the phone's sheet opens on: all the settings, or the speed at once ("s")
+    val sheetPage = remember { mutableStateOf("") }
     // a sideways swipe over the picture: where it will land and how far that is from where it started
     var scrub by remember { mutableStateOf<Pair<Long, Long>?>(null) }
     // a click on the picture (mouse): the new state's icon swells in the middle and fades, as YouTube's
@@ -728,7 +730,7 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
         }
         AnimatedVisibility(shown || st.ended || !st.playing && tv, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.fillMaxSize()) {
             val now by player.state.collectAsState()
-            if (touch) TouchOverlay(app, now, fullscreen, dragging, { dragging = it; poke++ }, { dragging = null }, ::seekBy, { poke++ }, { settings = true })
+            if (touch) TouchOverlay(app, now, fullscreen, dragging, { dragging = it; poke++ }, { dragging = null }, ::seekBy, { poke++ }, { page -> sheetPage.value = page; settings = true })
             else MouseOverlay(app, now, fullscreen, dragging, { dragging = it; poke++ }, { dragging = null }, settings, { settings = it; poke++ }, playFocus.takeIf { tv }) { inBar = it }
         }
         SponsorPill(app, lifted = shown || st.ended || !st.playing)
@@ -760,7 +762,7 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
     if (touch && settings) {
         // opened all the way and scrolling: a phone held sideways has room for only a few rows
         Sheet(onDismissRequest = { settings = false }, belowVideo = !app.fullscreen) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) { SettingsPages(app) { settings = false } }
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) { SettingsPages(app, sheetPage) { settings = false } }
         }
     }
 }
@@ -770,7 +772,7 @@ private fun Controls(app: AppState, fullscreen: Boolean, sideGestures: Boolean) 
 @Composable
 private fun TouchOverlay(
     app: AppState, st: PlayerState, fullscreen: Boolean, dragging: Float?,
-    onDrag: (Float) -> Unit, onDragEnd: () -> Unit, seekBy: (Int) -> Unit, poke: () -> Unit, openSettings: () -> Unit,
+    onDrag: (Float) -> Unit, onDragEnd: () -> Unit, seekBy: (Int) -> Unit, poke: () -> Unit, openSettings: (String) -> Unit,
 ) {
     val player = app.player
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -818,7 +820,13 @@ private fun TouchOverlay(
                 }) { Icon(if (fit) Sym.WidthWide.outline else Sym.WidthNormal.outline, tr(if (fit) "Fill screen" else "Best fit"), tint = Color.White) }
             }
             CaptionsButton(app, st) { poke() }
-            IconButton(onClick = openSettings) { Icon(Sym.Settings.outline, tr("Settings"), tint = Color.White) }
+            // the speed, one tap away: straight to its page. Left out only where the optional buttons (Settings) leave
+            // no room for it on a narrow phone: it would push Settings off the edge
+            val set = app.store.settings.state.collectAsState().value
+            val extras = listOf(set.btnShot, set.btnPicture, set.btnBoost).count { it }
+            val wide = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp() }
+            if (fullscreen || wide >= ((7 + extras) * 48 + 8).dp) IconButton(onClick = { openSettings("s") }) { Icon(Sym.Speed.outline, tr("Speed"), tint = Color.White) }
+            IconButton(onClick = { openSettings("") }) { Icon(Sym.Settings.outline, tr("Settings"), tint = Color.White) }
         }
         // centre: back 10s, play/pause, forward 10s (or next when it has ended)
         Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (fullscreen) 56.dp else 28.dp)) {
@@ -846,7 +854,7 @@ private fun TouchOverlay(
                 TimePills(app, st, dragging, remaining, toLive = { player.seekTo(st.durationMs); poke() }) { app.store.settings.update { it.copy(timeLeft = !it.timeLeft) }; poke() }
                 Spacer(Modifier.weight(1f))
                 if (st.speed != 1f) Text("${st.speed}x", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(end = 6.dp).height(28.dp).clip(CircleShape).background(PILL).clickable(onClick = openSettings).wrapContentHeight().padding(horizontal = 12.dp))
+                    modifier = Modifier.padding(end = 6.dp).height(28.dp).clip(CircleShape).background(PILL).clickable { openSettings("s") }.wrapContentHeight().padding(horizontal = 12.dp))
                 FullscreenButton(app, fullscreen)
             }
             // outside full screen the bar ran to the video's edges and the handle stuck out past them (#56)

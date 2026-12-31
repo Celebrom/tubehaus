@@ -182,7 +182,7 @@ fun BoxScope.LockLayer(app: AppState) {
 // ------------------------------------------------------------------ Speed
 
 /** the speeds offered as chips under the slider, as YouTube's speed sheet */
-private val SPEED_CHIPS = listOf(1f, 1.25f, 1.5f, 2f, 3f)
+private val SPEED_CHIPS = listOf(1f, 1.25f, 1.5f, 1.75f, 2f, 3f)
 
 internal fun speedText(x: Float): String {
     val r = (x * 100).roundToInt() / 100f
@@ -196,7 +196,7 @@ internal fun speedText(x: Float): String {
  * offers the same, from [start] (#367).
  */
 @Composable
-fun ColumnScope.SpeedPicker(start: Float, pick: (Float) -> Unit) {
+fun ColumnScope.SpeedPicker(start: Float, picked: () -> Unit = {}, pick: (Float) -> Unit) {
     var x by remember { mutableStateOf(start) }
     fun put(v: Float) {
         val r = ((v.coerceIn(0.25f, 4f) * 20).roundToInt() / 20f)
@@ -213,7 +213,7 @@ fun ColumnScope.SpeedPicker(start: Float, pick: (Float) -> Unit) {
     // a flowing row, not a lazy one: on a computer this page sits in a drop-down menu, which measures its content first
     androidx.compose.foundation.layout.FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (v in SPEED_CHIPS) Chip(kotlin.math.abs(x - v) < 0.01f, { put(v) }, if (v == 1f) tr("Normal") else speedText(v))
+        for (v in SPEED_CHIPS) Chip(kotlin.math.abs(x - v) < 0.01f, { put(v); picked() }, if (v == 1f) tr("Normal") else speedText(v))
     }
     // always laid out, so the dialog or the menu keeps its size and place when the speed crosses 2x;
     // seen, and read out, only above 2x
@@ -222,11 +222,11 @@ fun ColumnScope.SpeedPicker(start: Float, pick: (Float) -> Unit) {
             .let { if (x > 2f) it else it.alpha(0f).clearAndSetSemantics {} })
 }
 
-/** the player's speed page: the speed as [SpeedPicker], then the pitch */
+/** the player's speed page: the speed as [SpeedPicker], then the pitch; [picked]: one of the ready speeds was chosen */
 @Composable
-fun ColumnScope.SpeedPage(app: AppState) {
+fun ColumnScope.SpeedPage(app: AppState, picked: () -> Unit = {}) {
     val st by app.player.state.calmState()
-    SpeedPicker(st.speed) { app.playback.setSpeed(it) }
+    SpeedPicker(st.speed, picked) { app.playback.setSpeed(it) }
     // the pitch, in semitones, apart from the speed
     if (app.player.canPitch) {
         fun pitch(v: Float) { app.pitch = v.coerceIn(-12f, 12f); app.player.setPitch(app.pitch) }

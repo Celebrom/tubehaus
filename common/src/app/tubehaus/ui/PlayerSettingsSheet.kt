@@ -221,7 +221,7 @@ internal fun ColumnScope.SettingsPages(app: AppState, pageState: androidx.compos
             Pick(if (x == 1f) tr("Normal") else "${x}x", st.speed == x) {
                 app.playback.setSpeed(x); dismiss()
             }
-        } else SpeedPage(app)
+        } else SpeedPage(app) { if (app.platform.touch) dismiss() }
         "c" -> {
             val caps = app.playback.stream?.captions ?: emptyList()
             val lang = app.store.settings.value.let { s -> s.captionLang.ifEmpty { s.lang.ifEmpty { "en" } } }
