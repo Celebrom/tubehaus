@@ -305,6 +305,11 @@ data class Settings(
     val startTab: String = "",
     /** Celevision: in Home and Subscriptions, a video swiped left goes to Watch later (ui/SwipeLater.kt) */
     val swipeLater: Boolean = true,
+    /** Celevision: the settings the website has too are kept the same as the account's there (data/SiteSettings.kt);
+     *  [siteBase]: what both last had, by the site's names; [siteOwner]: whose */
+    val siteSettings: Boolean = false,
+    val siteBase: Map<String, String> = emptyMap(),
+    val siteOwner: String = "",
     val hideRelated: Boolean = false,
     /** phones: what comes next under the video as big cards (as YouTube's app), not rows with a small picture */
     val relatedCards: Boolean = false,

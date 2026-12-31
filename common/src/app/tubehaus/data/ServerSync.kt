@@ -21,6 +21,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -161,6 +164,12 @@ class ServerSync(private val store: Store, private val scope: CoroutineScope,
         useSettings(store.settings.value)
         scope.launch { store.settings.state.collect(::useSettings) }
         scope.launch {
+            // a setting the website has too was changed (or the switch put on): told in a moment, not at the next round
+            store.settings.state.map { s -> s.takeIf(SiteSettings::on)?.let { SiteSettings.of(it) to it.siteBase } }.distinctUntilChanged().debounce(1500).collect { now ->
+                if (now != null && now.first != now.second) savedBase(store.settings.value)?.let { b -> runCatching { forThisPerson { site(b) } } }
+            }
+        }
+        scope.launch {
             while (true) {
                 // a change: send it a little later, so a burst (a playing video saves its position
                 // every few seconds) goes together; with nothing to send, look at the server every 5 minutes
@@ -228,6 +237,7 @@ class ServerSync(private val store: Store, private val scope: CoroutineScope,
         val base = savedBase(store.settings.value) ?: return@withLock
         try {
             flush(base)
+            runCatching { site(base) }.onFailure { if (it is CancellationException) throw it }     // a server without it: the rest goes on
             if (pull) pull(base)
             problem.value = ""
         } catch (e: CancellationException) {
@@ -237,6 +247,13 @@ class ServerSync(private val store: Store, private val scope: CoroutineScope,
             throw e
         }
     } }
+
+    private val siteTurn = Mutex()
+
+    /** Celevision: the settings shared with the website, when that is switched on (data/SiteSettings.kt) */
+    private suspend fun site(base: String) = siteTurn.withLock {
+        SiteSettings.sync(store, { PersonNet.get("$base/api/p/yt/settings", headers()) }, { PersonNet.post("$base/api/p/yt/settings", it, headers()) })
+    }
 
     private suspend fun flush(base: String) {
         while (true) {

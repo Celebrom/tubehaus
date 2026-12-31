@@ -384,6 +384,10 @@ private fun SettingsRows(
         if (!app.platform.tv && app.platform.presetServer.isNotEmpty() && s.server.isEmpty()) r.row("plus", tr("Create an account or sign in") + " server login sign up") {
             SItem(tr("Create an account or sign in"), app.platform.presetServer.substringAfter("://")) { set { it.copy(accountAsked = false) } }
         }
+        if (!app.platform.tv && s.server.isNotEmpty() && !s.serverPublic && s.profile.isEmpty()) r.row("plus", tr("Same settings as the website") + " sync account browser web share") {
+            Toggle(tr("Same settings as the website"), tr("Starting tab, Shorts, swipe, loading ahead, speed, autoplay, Music tab, corners and theme follow your account. Switching it on takes the website's"), s.siteSettings) { b ->
+                set { it.copy(siteSettings = b, siteBase = emptyMap(), siteOwner = "") } }
+        }
         if (!app.platform.tv) r.row("plus", tr("Starting tab") + " start open default home subscriptions library") {
             Seg(tr("Starting tab"), s.startTab, listOf("" to tr("Home"), "subs" to tr("Subscriptions"), "wl" to tr("Watch later"), "library" to tr("Library"))) { c -> set { it.copy(startTab = c) } }
         }

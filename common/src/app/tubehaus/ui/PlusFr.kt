@@ -43,6 +43,8 @@ internal val PLUS_FR: Map<String, String> = mapOf(
     "Upcoming" to "À venir",
     "Starts {when}" to "Commence le {when}",
     "Not started yet" to "Pas encore commencé",
+    "Same settings as the website" to "Mêmes réglages que le site web",
+    "Starting tab, Shorts, swipe, loading ahead, speed, autoplay, Music tab, corners and theme follow your account. Switching it on takes the website's" to "L'onglet de départ, les Shorts, le glissement, le chargement d'avance, la vitesse, la lecture auto, l'onglet Musique, les coins et le thème suivent votre compte. En l'activant, vous prenez les réglages du site",
     "Based on {v}." to "Basé sur {v}.",
     "The Celevision name at the top" to "Le nom Celevision en haut",
     "Each time the app opens: a newer TubeHaus+ from your server, and fixes for when YouTube changes something" to "À chaque ouverture : une nouvelle version de TubeHaus+ sur votre serveur, et des correctifs quand YouTube change quelque chose",
