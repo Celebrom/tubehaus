@@ -153,6 +153,7 @@ export function loadLib() {
     syncBlocked(d && d.blocked);
     syncHidden(d && d.hidden, from);
     renderGuideSubs();
+    paintVideoProgress();
     return state.lib;
   }).catch(() => state.lib).finally(() => { loading.splice(loading.indexOf(from), 1); trimRecent(); });
   return state.libReady;
@@ -199,6 +200,7 @@ export async function setList(list, v, on, quiet) {
       if (on) state.lib.dislikes.push(v.id);
     } else if (r && r.playlist) state.lib.playlists[list] = r.playlist;
     dropCache("/yt/pl?");
+    if (list === "wl") paintVideoProgress(v.id);
     // the list's own page draws it again (numbers, count, "Play all"); a failed change (the toast says why) leaves it as it is
     dispatchEvent(new CustomEvent("listed", { detail: { list, v, on } }));
     if (!quiet) {
@@ -273,7 +275,12 @@ function paintCardProgress(c) {
   } else {
     bar?.remove();
   }
-  let badgeEl = th.querySelector(".watched-badge");
+  // TubeHaus+: in Watch later says so the same way, unless it's watched already; on that list's own page all of them are
+  const later = !watched && !!state.lib?.wl?.some((v) => v.id === id) && !c.closest('[data-pl="wl"]');
+  const laterEl = th.querySelector(".later-badge");
+  if (!later) laterEl?.remove();
+  else if (!laterEl) th.append(el(`<span class="watched-badge later-badge">${icon("later")}<span>${$t("나중에 볼 동영상")}</span></span>`));
+  let badgeEl = th.querySelector(".watched-badge:not(.later-badge)");
   if (watched) {
     if (!badgeEl) th.append(el(`<span class="watched-badge">${icon("check")}<span>${$t("시청함")}</span></span>`));
   } else {
