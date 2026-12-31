@@ -20,6 +20,10 @@ val LANGS = listOf(
 
 fun tr(s: String): String {
     textOverride(s, L.lang).let { if (it.isNotEmpty()) return it }
+    return branded(s, translated(s))
+}
+
+private fun translated(s: String): String {
     return when (L.lang) {
         "ko" -> KO[s] ?: s
         "es" -> ES[s] ?: s

@@ -4,6 +4,7 @@ import app.tubehaus.engine.YouTube
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.delay
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,23 +50,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The TubeHaus mark (web/y/icon.svg): a teal house with an arched door and a play triangle in it */
+/** Celevision's C with the play triangle in its opening (web/y/icon.svg) */
 @Composable
-fun HouseMark(modifier: Modifier = Modifier) {
-    val house = remember { PathParser().parsePathString("M72 244 256 82l184 162h-42v184H114V244z").toPath() }
-    val door = remember { PathParser().parsePathString("M204 428V312a52 52 0 0 1 104 0v116z").toPath() }
-    val play = remember { PathParser().parsePathString("m226 286 58 26-58 26z").toPath() }
+fun HouseMark(modifier: Modifier = Modifier, colors: List<Color> = brandColors()) {
     Canvas(modifier) {
-        // the house spans x 72..440, y 82..428 of the 512 grid
-        val s = minOf(size.width / 368f, size.height / 346f)
-        withTransform({
-            translate((size.width - 368f * s) / 2f, (size.height - 346f * s) / 2f)
-            scale(s, s, pivot = Offset.Zero)
-            translate(-72f, -82f)
-        }) {
-            drawPath(house, Color(0xFF2DD4BF))
-            drawPath(door, Color(0xFF14283F))
-            drawPath(play, Color.White)
+        val s = minOf(size.width / BrandMark.C_W, size.height / BrandMark.H)
+        inBrand(s, (size.width - BrandMark.C_W * s) / 2f, (size.height - BrandMark.H * s) / 2f) {
+            drawPath(BrandMark.c, Brush.linearGradient(colors, Offset.Zero, Offset(BrandMark.C_W, BrandMark.H)))
         }
     }
 }
@@ -73,7 +65,7 @@ fun HouseMark(modifier: Modifier = Modifier) {
 private var introDone = false
 
 /**
- * The opening, like a film studio's: the house drops in big in the middle with a glow behind it, then
+ * The opening, like a film studio's: the C drops in big in the middle with a glow behind it, then
  * moves aside as the name slides out from behind it letter by letter, holds a beat, and the whole mark
  * rushes toward you and fades into the page (already loading underneath). About a second and a half.
  */
@@ -81,16 +73,20 @@ private var introDone = false
 internal fun OpeningIntro(app: AppState) {
     // Settings → Display → Opening animation, off: the page at once (it is ready under the animation anyway)
     if (introDone || app.store.settings.value.noIntro) return
-    val word = "TubeHaus+"
+    BrandIntro(app.platform.weak) { introDone = true }
+}
+
+@Composable
+internal fun BrandIntro(weak: Boolean, onEnd: () -> Unit) {
+    val word = BrandMark.letters
     val mark = remember { Animatable(0f) }
     val slide = remember { Animatable(0f) }
-    val letters = remember { List(word.length) { Animatable(0f) } }
+    val letters = remember { List(word.size) { Animatable(0f) } }
     val glow = remember { Animatable(0f) }
     val zoom = remember { Animatable(0f) }
     var gone by remember { mutableStateOf(false) }
-    var wordW by remember { mutableStateOf(0f) }
     LaunchedEffect(Unit) {
-        if (app.platform.weak) {
+        if (weak) {
             // a small TV stick: everything at once and a short fade
             mark.snapTo(1f); slide.snapTo(1f); letters.forEach { it.snapTo(1f) }
             delay(400); zoom.animateTo(1f, tween(250))
@@ -102,10 +98,10 @@ internal fun OpeningIntro(app: AppState) {
             letters.forEachIndexed { i, a ->
                 launch { delay(i * 45L); a.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 420f)) }
             }
-            delay(word.length * 45L + 520)
+            delay(word.size * 45L + 520)
             zoom.animateTo(1f, tween(480, easing = androidx.compose.animation.core.CubicBezierEasing(0.55f, 0f, 0.9f, 0.4f)))
         }
-        introDone = true
+        onEnd()
         gone = true
     }
     if (gone) return
@@ -120,44 +116,35 @@ internal fun OpeningIntro(app: AppState) {
         // the soft light behind the mark, swelling as it lands
         Box(Modifier.size(320.dp).graphicsLayer { val k = 0.5f + 0.7f * glow.value + 2.5f * zoom.value; scaleX = k; scaleY = k; alpha = glow.value * 0.55f }
             .background(Brush.radialGradient(listOf(accent.copy(alpha = 0.35f), Color.Transparent))))
-        Row(
-            Modifier.graphicsLayer {
-                // centred on the house alone at first, on the whole name once it is out; then the rush forward
-                translationX = (1f - slide.value) * wordW / 2
+        val colors = brandColors()
+        val brush = remember(colors) { wordBrush(colors) }
+        Box(
+            Modifier.width(270.dp).aspectRatio(BrandMark.W / BrandMark.FULL).graphicsLayer {
+                // centred on the C alone at first, on the whole name once it is out; then the rush forward
+                translationX = (1f - slide.value) * size.width * (1f - BrandMark.C_W / BrandMark.W) / 2
                 val k = 1f + 5f * zoom.value * zoom.value
                 scaleX = k; scaleY = k
             },
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            HouseMark(Modifier.zIndex(1f).size(width = 64.dp, height = 54.dp).graphicsLayer {
-                val k = 2.2f - 1.2f * mark.value; scaleX = k; scaleY = k; alpha = mark.value.coerceIn(0f, 1f)
-            })
-            Row(Modifier.padding(start = 12.dp).onSizeChanged { wordW = it.width.toFloat() }) {
-                word.forEachIndexed { i, ch ->
-                    val a = letters[i]
-                    Text(ch.toString(), Modifier.graphicsLayer {
-                        alpha = a.value.coerceIn(0f, 1f)
-                        // each letter slides out from the house's side
-                        translationX = -(i + 1) * 18.dp.toPx() * (1f - a.value)
-                    }, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, letterSpacing = (-1.4).sp, color = c.onBackground)
-                }
+            word.forEachIndexed { i, letter ->
+                val a = letters[i]
+                Canvas(Modifier.fillMaxSize().graphicsLayer {
+                    alpha = a.value.coerceIn(0f, 1f)
+                    // each letter slides out from the C's side
+                    translationX = -(i + 1) * 14.dp.toPx() * (1f - a.value)
+                }) { val s = size.width / BrandMark.W; inBrand(s, y = BrandMark.TOP * s) { drawPath(letter, brush) } }
             }
+            Canvas(Modifier.fillMaxSize().zIndex(1f).graphicsLayer {
+                transformOrigin = TransformOrigin(BrandMark.C_W / 2 / BrandMark.W, (BrandMark.TOP + BrandMark.H / 2) / BrandMark.FULL)
+                val k = 2.2f - 1.2f * mark.value; scaleX = k; scaleY = k; alpha = mark.value.coerceIn(0f, 1f)
+            }) { val s = size.width / BrandMark.W; inBrand(s, y = BrandMark.TOP * s) { drawPath(BrandMark.c, brush) } }
         }
     }
 }
 
 @Composable
 fun Logo(modifier: Modifier = Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        // the computer: the house on its dark rounded square, as the app's icon in the taskbar and on the .exe
-        val p = LocalPlatform.current
-        if (!p.touch && !p.tv) Box(Modifier.size(28.dp).clip(Round(6.5.dp)).background(Color(0xFF14283F)), contentAlignment = Alignment.Center) {
-            HouseMark(Modifier.fillMaxSize().padding(4.dp))
-        }
-        else HouseMark(Modifier.size(width = 26.dp, height = 22.dp))
-        Spacer(Modifier.width(6.dp))
-        Text("TubeHaus+", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, letterSpacing = (-0.6).sp)
-    }
+    BrandWord(modifier.height(22.dp).aspectRatio(BrandMark.W / BrandMark.FULL))
 }
 
 @Composable

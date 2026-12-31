@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- themed (monochrome) icon: the house with the door cut out, and the triangle in the door -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.1576" android:scaleY="0.1576" android:translateX="13.65" android:translateY="13.81">
-        <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
-            android:pathData="M72,244 L256,82 L440,244 L398,244 L398,428 L114,428 L114,244 Z M204,428 L204,312 A52,52 0 0 1 308,312 L308,428 Z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M226,286 L284,312 L226,338 Z" />
+<!-- themed (monochrome) icon: the C and its triangle -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.5429" android:scaleY="0.5429" android:translateX="36.520" android:translateY="35.000">
+        <path android:pathData="M64.4 0 L16.8 0 A16.8 16.8 0 0 0 0 16.8 L0 53.2 A16.8 16.8 0 0 0 16.8 70 L64.4 70 L50.2 55.8 L16.8 55.8 A2.6 2.6 0 0 1 14.2 53.2 L14.2 16.8 A2.6 2.6 0 0 1 16.8 14.2 L50.2 14.2 Z" android:fillColor="#FFFFFF" />
+        <path android:pathData="M44.54 26.72 Q44.54 24.12 46.78 25.45 L60.64 33.67 Q62.88 35 60.64 36.33 L46.78 44.55 Q44.54 45.88 44.54 43.28 Z" android:fillColor="#FFFFFF" />
     </group>
 </vector>

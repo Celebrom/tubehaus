@@ -210,7 +210,7 @@ internal fun ServerDialog(app: AppState, close: () -> Unit) {
                         busy = true; error = null
                         job = app.scope.launch {
                             // (another person picked in another window ends it)
-                            val e = try { app.sync.connectInBrowser(address, "TubeHaus " + tr("app"), headersFor()) { url, code ->
+                            val e = try { app.sync.connectInBrowser(address, "$BRAND " + tr("app"), headersFor()) { url, code ->
                                 browser = url to code
                                 app.platform.openExternal(url)
                             } } finally { busy = false; browser = null }

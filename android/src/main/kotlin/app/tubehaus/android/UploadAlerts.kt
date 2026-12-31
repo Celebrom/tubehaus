@@ -115,7 +115,7 @@ object UploadAlerts {
             val pic = picture(v.thumb)
             nm.notify(v.id, NOTIFY_ID, NotificationCompat.Builder(ctx, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(v.author.ifEmpty { "TubeHaus+" })
+                .setContentTitle(v.author.ifEmpty { "Celevision" })
                 .setContentText(v.title)
                 .setLargeIcon(pic)
                 .setStyle(if (pic != null) NotificationCompat.BigPictureStyle().bigPicture(pic).bigLargeIcon(null as android.graphics.Bitmap?).setSummaryText(v.title)

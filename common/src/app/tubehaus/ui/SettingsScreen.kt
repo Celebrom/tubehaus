@@ -85,7 +85,7 @@ const val VERSION = "3.1.0"
 private class Cat(val key: String, val icon: Symbol, val title: String, val sub: String)
 
 private fun cats(app: AppState) = listOfNotNull(
-    Cat("plus", Sym.Add, "TubeHaus+", "Starting tab, Shorts, loading ahead, notifications"),
+    Cat("plus", Sym.Add, BRAND, "Starting tab, Shorts, loading ahead, notifications"),
     Cat("display", Sym.Palette, "Display & theme", "Theme, text size, tabs"),
     Cat("language", Sym.Language, "Language & region", "The app's language, the region of videos"),
     Cat("player", Sym.PlayCircle, "Player & playback", "Speed, autoplay, captions, background play"),
@@ -111,7 +111,7 @@ private fun catIcon(key: String): Symbol = when (key) {
 }
 
 private fun catTitle(key: String): String = when (key) {
-    "plus" -> "TubeHaus+"; "display" -> tr("Display & theme"); "language" -> tr("Language & region"); "player" -> tr("Player & playback")
+    "plus" -> BRAND; "display" -> tr("Display & theme"); "language" -> tr("Language & region"); "player" -> tr("Player & playback")
     "quality" -> tr("Quality"); "music" -> tr("Music"); "focus" -> tr("Feeds & focus"); "home" -> tr("Home page"); "integrations" -> tr("Integrations")
     "wellbeing" -> tr("Wellbeing"); "data" -> tr("Your data"); "system" -> tr("System"); "about" -> tr("About"); else -> tr("Settings")
 }
@@ -405,7 +405,7 @@ private fun SettingsRows(
             Toggle(tr("New account notifications"), tr("For the server's owner: a notification when someone makes an account on it"), s.accountAlerts) { b -> set { it.copy(accountAlerts = b) } }
         }
         if (app.platform.buildNumber > 0) r.row("plus", tr("Check for updates") + " update version") {
-            SItem(tr("Check for updates"), "TubeHaus+ " + app.platform.buildName) { app.checkForUpdates(now = true, quiet = false) }
+            SItem(tr("Check for updates"), "$BRAND " + app.platform.buildName) { app.checkForUpdates(now = true, quiet = false) }
         }
         // ------------------------------------------------------------------ display
         run {
@@ -488,7 +488,7 @@ private fun SettingsRows(
             }
         }
         r.row("display", tr("Logo in the top bar") + " logo") {
-            Toggle(tr("Logo in the top bar"), tr("The TubeHaus name and house at the top"), !s.hideLogo) { b -> set { it.copy(hideLogo = !b) } }
+            Toggle(tr("Logo in the top bar"), tr("The Celevision name at the top"), !s.hideLogo) { b -> set { it.copy(hideLogo = !b) } }
         }
         // the logo's opening animation covers the page, already loaded, for about two seconds
         r.row("display", tr("Opening animation") + " intro logo animation start splash") {
