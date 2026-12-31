@@ -1,5 +1,6 @@
 package app.tubehaus.ui
 
+import app.tubehaus.rec.Upcoming
 import app.tubehaus.patch.Patchable
 import app.tubehaus.engine.pad2
 import app.tubehaus.engine.oneDecimal
@@ -105,6 +106,10 @@ private fun compactIndic(n: Long, crore: String, lakh: String, k: String): Strin
 fun Video.subline(calm: Boolean, withAuthor: Boolean = true): String {
     val parts = ArrayList<String>()
     if (withAuthor && author.isNotEmpty()) parts += author
+    val on = live || Upcoming.isLive(id)
+    // not started yet: when it does, not when it was announced and by how many seen
+    val start = if (on) null else Upcoming.startOf(id)
+    if (start != null) return (parts + (if (start > 0) tr("Starts {when}").replace("{when}", Sys.shortDateTime(start * 1000)) else tr("Not started yet"))).joinToString(" · ")
     if (!calm) {
         when {
             viewsText.isNotEmpty() -> parts += viewsText
@@ -112,7 +117,7 @@ fun Video.subline(calm: Boolean, withAuthor: Boolean = true): String {
         }
     }
     when {
-        live -> parts += tr("LIVE")
+        on -> parts += tr("LIVE")
         publishedText.isNotEmpty() -> parts += publishedText
         publishedAt > 0 -> parts += ago(publishedAt)
     }

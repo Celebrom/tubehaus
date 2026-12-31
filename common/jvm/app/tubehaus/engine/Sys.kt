@@ -27,6 +27,8 @@ object Sys {
 
     /** "13:05" (or "1:05 PM"), the device's way */
     fun shortTime(ms: Long): String = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(ms))
+    /** a day and a time, as this device writes them */
+    fun shortDateTime(ms: Long): String = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(ms))
 
     /** "KR" → "South Korea" (or "대한민국" when [lang] is "ko") */
     fun countryName(code: String, lang: String): String = Locale.forLanguageTag("und-$code").getDisplayCountry(Locale.forLanguageTag(lang)).ifEmpty { code }

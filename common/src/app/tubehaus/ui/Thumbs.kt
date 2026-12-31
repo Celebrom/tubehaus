@@ -9,6 +9,7 @@ import androidx.compose.ui.draw.blur
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.CancellationException
+import app.tubehaus.rec.Upcoming
 import app.tubehaus.data.Watched
 import app.tubehaus.engine.YouTube
 import app.tubehaus.engine.Sys
@@ -89,9 +90,12 @@ fun Avatar(url: String, size: Int = 36, modifier: Modifier = Modifier) {
 @Composable
 fun Video.badge(): String {
     // a subscription feed video comes without its length: its channel is asked for it (#131)
-    if (lengthSec <= 0 && !live && !short) LaunchedEffect(id, app.tubehaus.rec.Lengths.round) { app.tubehaus.rec.Lengths.want(this@badge) }
+    val start = Upcoming.startOf(id)
+    val on = live || Upcoming.isLive(id)
+    if (lengthSec <= 0 && !on && !short && start == null) LaunchedEffect(id, app.tubehaus.rec.Lengths.round) { app.tubehaus.rec.Lengths.want(this@badge) }
     return when {
-        live -> tr("LIVE")
+        on -> tr("LIVE")
+        start != null -> tr("Upcoming")
         short -> tr("SHORTS")
         else -> duration(app.tubehaus.rec.Lengths.of(this))
     }
@@ -222,15 +226,16 @@ fun Thumb(v: Video, app: AppState, modifier: Modifier = Modifier, rounded: Int =
         HoverPreview(v, app, hovered)
         StateBadge(app, v.id, watched, tv = LocalPlatform.current.tv, compact = rounded < 12)
         val label = v.badge()
+        val live = v.live || Upcoming.isLive(v.id)
         if (label.isNotEmpty()) {
             // a live video: a pulsing white dot before the word, as YouTube's
             Row(
                 Modifier.align(Alignment.BottomEnd).padding(if (rounded >= 12) 8.dp else 4.dp)
-                    .background(if (v.live) Red else Color(0xCC000000), Round(8.dp))
+                    .background(if (live) Red else Color(0xCC000000), Round(8.dp))
                     .padding(horizontal = 7.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (v.live) LiveDot()
+                if (live) LiveDot()
                 Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp)
             }
         }

@@ -67,6 +67,16 @@ internal fun feedLengths(text: String): Map<String, Int> =
         if (sec > 0 && Watched.isValidVideoId(id)) id to sec else null
     }.toMap()
 
+/** Celevision: which of the server's /yt/feed videos are still to come, and which are live now */
+internal fun feedStates(text: String): app.tubehaus.rec.Upcoming.States {
+    val items = ((storeJson.parseToJsonElement(text) as? JsonObject)?.get("items") as? JsonArray).orEmpty()
+    fun on(e: JsonElement, k: String) = e.at(k).bool == true
+    return app.tubehaus.rec.Upcoming.States(
+        items.filter { on(it, "upcoming") && !on(it, "live") }.mapNotNull { e -> e.at("id").str?.let { it to (e.at("premiereTimestamp").long ?: 0L) } }.toMap(),
+        items.filter { on(it, "live") }.mapNotNullTo(HashSet()) { it.at("id").str },
+    )
+}
+
 /** why the server made no account, from its answer (accounts/server_settings.py auth_signup); null when it says something else */
 internal fun signUpProblem(answer: String): String? {
     val said = runCatching { storeJson.parseToJsonElement(answer).at("error").str }.getOrNull() ?: return null
@@ -297,6 +307,7 @@ class ServerSync(private val store: Store, private val scope: CoroutineScope,
             withContext(work) {
                 // the server has asked for the lengths already: they are there before the cards, not one channel at a time
                 app.tubehaus.rec.Lengths.learn(feedLengths(text))
+                app.tubehaus.rec.Upcoming.learn(feedStates(text))
                 shortVideos(text)
             }
         } catch (e: CancellationException) {

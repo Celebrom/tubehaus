@@ -267,7 +267,7 @@ private fun subKind(v: Video, kind: String, today: String, watched: Set<String>,
     "Continue watching" -> pos[v.id]?.let { p -> val t = p.getOrNull(0) ?: 0L; val len = p.getOrNull(1) ?: 0L; t > 10 && (len == 0L || t < len - 15) } ?: false
     "Videos" -> !v.short && !v.live
     "Shorts" -> v.short
-    "Live" -> v.live
+    "Live" -> v.live || app.tubehaus.rec.Upcoming.isLive(v.id)
     else -> true
 }
 
