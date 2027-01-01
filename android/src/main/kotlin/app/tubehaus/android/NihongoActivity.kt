@@ -49,7 +49,7 @@ class NihongoActivity : Activity() {
             val words: JSONArray = info?.optJSONArray(if (mode == "quiz") "words" else "unknown_words") ?: JSONArray()
             if (info == null || words.length() == 0) { sub.text = "Rien à montrer pour cette vidéo."; return@launch }
             sub.text = if (mode == "quiz") "✗ inconnu · ~ en apprentissage · ✓ connu" else
-                "${info.optString("title")}\n${info.optDouble("coverage", 0.0).toInt()} % connus · ✗ inconnu · ~ en apprentissage · ✓ connu"
+                "${info.optString("title")}\n${if (info.has("classic") && !info.isNull("classic")) "${info.optDouble("classic").toInt()} % connus (${info.optDouble("estimate").toInt()})" else "${info.optDouble("coverage", 0.0).toInt()} % connus"} · ✗ inconnu · ~ en apprentissage · ✓ connu"
             for (i in 0 until minOf(words.length(), if (mode == "quiz") 5 else 15)) list.addView(row(words.getJSONObject(i)))
             if (mode == "quiz") {
                 actions.addView(button("Passer") { send(id, "quiz", skip = true) })

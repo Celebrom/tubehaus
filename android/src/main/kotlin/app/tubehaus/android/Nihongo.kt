@@ -80,9 +80,9 @@ object Nihongo {
         val v = s.optJSONObject("video") ?: return
         val id = v.optString("id").takeIf { it.length == 11 } ?: return
         val nm = channel(ctx) ?: return
-        val pct = v.optDouble("coverage", 0.0).toInt()
+        val pct = if (!v.isNull("classic") && v.has("classic")) "${v.optDouble("classic").toInt()} % connus (${v.optDouble("estimate").toInt()})" else "${v.optDouble("coverage", 0.0).toInt()} % connus"
         val mins = (v.optInt("duration") + 59) / 60
-        val line = listOfNotNull("$pct % connus", if (mins > 0) "$mins min" else null, v.optString("channel").ifEmpty { null }).joinToString(" · ")
+        val line = listOfNotNull(pct, if (mins > 0) "$mins min" else null, v.optString("channel").ifEmpty { null }).joinToString(" · ")
         val pic = picture("https://i.ytimg.com/vi/$id/mqdefault.jpg")
         nm.notify(ID_SUGGEST, NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
