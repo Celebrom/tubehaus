@@ -46,8 +46,9 @@ object Nihongo {
         val off = File(ctx.filesDir, "nihongo-off.txt")
         if (off.exists() && System.currentTimeMillis() - off.lastModified() < 6 * 3600_000L) return
         val me = get(ctx, "me") ?: return
-        if (!me.optBoolean("enabled")) { off.writeText("off"); return }
+        if (!me.optBoolean("enabled")) { off.writeText("off"); File(ctx.filesDir, "nihongo-on.txt").delete(); return }
         off.delete()
+        File(ctx.filesDir, "nihongo-on.txt").writeText("on")
         shortcut(ctx)
         if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         quiz(ctx)

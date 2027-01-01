@@ -540,6 +540,7 @@ private fun Info(app: AppState, v: Video, flush: Boolean = false, openDescriptio
             if (showSub) SubscribeButton(v.channelId, v.author, d?.avatar?.ifEmpty { null } ?: v.avatar, app)
         }
         Actions(app, v, ::has)
+        WatchExtras.slot?.invoke(v.id)   // TubeHaus+: filled from outside (WatchExtras.kt)
         // a phone with chapters: the one playing in a row of its own, as YouTube's app; a tap opens the list
         if (!desk && app.playback.chapters.isNotEmpty()) {
             val chs = app.playback.chapters
