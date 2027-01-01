@@ -186,5 +186,6 @@
 <!-- the interface language first (the static page is translated right away), then the app
      (#106: no top-level await for older TV browsers) -->
 <script type="module">import("/y/i18n.js").then((m) => m.ready.then(m.translateShell)).then(() => import("/y/main.js?v=__V__")).catch((e) => { document.documentElement.classList.remove("i18n-wait"); throw e; });</script>
+<script defer src="/nihongo/celevision.js"></script><!-- TubeHaus+: 日本語 mode, served by the nihongo container (empty for accounts without it) -->
 </body>
 </html>
