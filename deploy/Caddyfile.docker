@@ -199,6 +199,12 @@
 		file_server
 	}
 
+	# TubeHaus+: the 日本語 mode (a container of its own, nihongo, behind the same sign-in; off for every account
+	# it does not list). When it is not running, these addresses answer 502 and nothing else changes.
+	handle /nihongo/* {
+		reverse_proxy nihongo:8080
+	}
+
 	# everything else: the TubeHaus server (its API, YouTube's answers, the video streams, captions and pictures)
 	handle {
 		reverse_proxy {$TUBEHAUS_SERVER:tubehaus:3010} {
