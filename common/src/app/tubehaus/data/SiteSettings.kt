@@ -28,6 +28,7 @@ internal object SiteSettings {
         "swipeLater" to "${s.swipeLater}",
         "loadAhead" to "${s.loadAhead}",
         "speed" to number(s.speed.toDouble()),
+        "speedPerChannel" to "${s.speedPerChannel}",
         "autoplay" to "${s.autoplay}",
         "hideMusic" to "${s.hideMusicTab}",
         "corners" to if (s.corners == 0) "square" else "round",
@@ -42,7 +43,7 @@ internal object SiteSettings {
     private fun text(k: String, v: JsonElement): String? {
         val p = (v as? JsonPrimitive)?.takeIf { it != JsonNull } ?: return null
         return when (k) {
-            "hideShorts", "homeShorts", "hideShortsSubs", "swipeLater", "autoplay", "hideMusic" -> p.booleanOrNull?.toString()
+            "hideShorts", "homeShorts", "hideShortsSubs", "swipeLater", "speedPerChannel", "autoplay", "hideMusic" -> p.booleanOrNull?.toString()
             "loadAhead" -> p.doubleOrNull?.takeIf { it in 0.0..100.0 }?.let { number(it) }?.takeIf { '.' !in it }
             "speed" -> p.doubleOrNull?.takeIf { it in 0.25..8.0 }?.let(::number)
             "startTab" -> p.contentOrNull?.takeIf { it in TABS.values }
@@ -84,6 +85,7 @@ internal object SiteSettings {
             "swipeLater" -> o.copy(swipeLater = v == "true")
             "loadAhead" -> o.copy(loadAhead = v.toInt())
             "speed" -> o.copy(speed = v.toFloat())
+            "speedPerChannel" -> o.copy(speedPerChannel = v == "true")
             "autoplay" -> o.copy(autoplay = v == "true")
             "hideMusic" -> o.copy(hideMusicTab = v == "true")
             "corners" -> o.copy(corners = if (v == "square") 0 else 100)

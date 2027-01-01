@@ -8,7 +8,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 
 /** Celevision: a playlist's own speed ([Settings.plSpeed]), the same in the app and on the website: "plSpeed" in the account's
- *  /yt/settings, {"<playlist id>": 1.5}. No entry: its videos start at their usual speed. */
+ *  /yt/settings, {"<playlist id>": 1.5}. No entry: its videos start at their usual speed.
+ *  The channels' ([Settings.channelSpeed]) go along as "chSpeed". */
 internal object ListSpeeds {
     /** the site's name for a list of this app */
     fun key(list: String): String = when (list) { "wl" -> "WL"; "likes" -> "LL"; else -> list.removePrefix("VL") }
@@ -29,21 +30,32 @@ internal object ListSpeeds {
 
     fun on(s: Settings) = s.profile.isEmpty() && s.server.isNotEmpty() && !s.serverPublic
 
+    /** the account's name for each of the two maps */
+    private const val LISTS = "plSpeed"
+    private const val CHANNELS = "chSpeed"
+
     suspend fun sync(store: Store, get: suspend () -> String, post: suspend (String) -> Unit) {
         if (!on(store.settings.value)) return
         val d = storeJson.parseToJsonElement(get())
-        val theirs = read((d.at("settings") as? JsonObject ?: return)["plSpeed"])
+        val o = d.at("settings") as? JsonObject ?: return
+        val theirs = read(o[LISTS]); val theirCh = read(o[CHANNELS])
         val who = "u:" + d.at("user").str.orEmpty()
-        var all = theirs
+        var all = theirs; var allCh = theirCh
         store.settings.update { s ->
-            all = theirs
+            all = theirs; allCh = theirCh
             if (!on(s)) return@update s
             // another account since: the last one's speeds aren't this one's
-            all = if (s.plSpeedOwner.isNotEmpty() && s.plSpeedOwner != who) theirs else merge(s.plSpeedBase, s.plSpeed, theirs)
-            s.copy(plSpeed = all, plSpeedBase = theirs, plSpeedOwner = who)
+            if (s.plSpeedOwner.isEmpty() || s.plSpeedOwner == who) {
+                all = merge(s.plSpeedBase, s.plSpeed, theirs)
+                allCh = merge(s.channelSpeedBase, s.channelSpeed, theirCh)
+            }
+            s.copy(plSpeed = all, plSpeedBase = theirs, channelSpeed = allCh, channelSpeedBase = theirCh, plSpeedOwner = who)
         }
-        if (all == theirs) return
-        post(JsonObject(mapOf("set" to JsonObject(mapOf("plSpeed" to JsonObject(all.mapValues { JsonPrimitive(it.value.toString().toDouble()) }))))).toString())
-        store.settings.update { if (it.plSpeedOwner == who) it.copy(plSpeedBase = all) else it }
+        val send = buildMap { if (all != theirs) put(LISTS, json(all)); if (allCh != theirCh) put(CHANNELS, json(allCh)) }
+        if (send.isEmpty()) return
+        post(JsonObject(mapOf("set" to JsonObject(send))).toString())
+        store.settings.update { if (it.plSpeedOwner == who) it.copy(plSpeedBase = all, channelSpeedBase = allCh) else it }
     }
+
+    private fun json(m: Map<String, Float>) = JsonObject(m.mapValues { JsonPrimitive(it.value.toString().toDouble()) })
 }

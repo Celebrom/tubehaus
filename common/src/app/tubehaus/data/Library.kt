@@ -442,6 +442,8 @@ data class Settings(
     val seenVersion: String = "",
     /** the speed you chose for a channel (id -> speed): its videos start at it while [speedPerChannel] is on */
     val channelSpeed: Map<String, Float> = emptyMap(),
+    /** Celevision: what the account last had of them (data/ListSpeeds.kt) */
+    val channelSpeedBase: Map<String, Float> = emptyMap(),
     /** a speed changed while watching is kept for that channel (else it's for that video only; [speed] changes only in Settings) */
     val speedPerChannel: Boolean = true,
     /** the video codec the player prefers: "" automatic, "h264", "vp9" or "av1" */

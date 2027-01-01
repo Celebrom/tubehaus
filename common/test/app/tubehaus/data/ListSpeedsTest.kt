@@ -13,14 +13,16 @@ import java.nio.file.Files
 /** Celevision: the playlists' own speeds, shared with the website through the account */
 class ListSpeedsTest {
     private var server: JsonElement = JsonObject(emptyMap())
+    private var channels: JsonElement = JsonObject(emptyMap())
     private var user = "me"
     private var down = false
     private var posts = 0
     private fun phone() = Store(Files.createTempDirectory("pl").toOkioPath()).also { st -> st.settings.update { it.copy(server = "https://x.example") } }
     private fun round(st: Store) = runBlocking {
-        ListSpeeds.sync(st, { JsonObject(mapOf("user" to JsonPrimitive(user), "settings" to JsonObject(mapOf("plSpeed" to server)))).toString() }) {
+        ListSpeeds.sync(st, { JsonObject(mapOf("user" to JsonPrimitive(user), "settings" to JsonObject(mapOf("plSpeed" to server, "chSpeed" to channels)))).toString() }) {
             if (down) error("down")
-            posts++; server = storeJson.parseToJsonElement(it).jsonObject["set"]!!.jsonObject["plSpeed"]!!
+            posts++; val set = storeJson.parseToJsonElement(it).jsonObject["set"]!!.jsonObject
+            set["plSpeed"]?.let { server = it }; set["chSpeed"]?.let { channels = it }
         }
     }
     private fun Store.set(list: String, x: Float?) = settings.update { ListSpeeds.with(it, list, x) }
@@ -39,6 +41,18 @@ class ListSpeedsTest {
         server = JsonObject(server.jsonObject - "HPother"); round(a); assertEquals(all - "HPother", a.now())
         // and here
         a.set("HPmusic", null); round(a); round(b); assertEquals(mapOf("WL" to 1.15f), b.now())
+    }
+
+    @Test fun theChannelsToo() {
+        // both had some before the account kept them
+        val a = phone(); val b = phone()
+        a.settings.update { it.copy(channelSpeed = mapOf("UCa" to 2f)) }; b.settings.update { it.copy(channelSpeed = mapOf("UCb" to 1.15f)) }
+        round(a); round(b); round(a)
+        val both = mapOf("UCa" to 2f, "UCb" to 1.15f)
+        assertEquals(both, a.settings.value.channelSpeed); assertEquals(both, b.settings.value.channelSpeed); assertEquals(both, ListSpeeds.read(channels))
+        // "Forget the channel speeds" on one: gone everywhere, and it stays so
+        a.settings.update { it.copy(channelSpeed = emptyMap()) }; round(a); round(b); round(a)
+        assertEquals(emptyMap<String, Float>(), b.settings.value.channelSpeed); assertEquals(emptyMap<String, Float>(), ListSpeeds.read(channels))
     }
 
     @Test fun aFailedSendIsTriedAgain() {

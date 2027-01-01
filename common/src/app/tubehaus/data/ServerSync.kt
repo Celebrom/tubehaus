@@ -164,7 +164,7 @@ class ServerSync(private val store: Store, private val scope: CoroutineScope,
         useSettings(store.settings.value)
         scope.launch { store.settings.state.collect(::useSettings) }
         scope.launch {
-            store.settings.state.map { s -> s.plSpeed.takeIf { ListSpeeds.on(s) && it != s.plSpeedBase } }.distinctUntilChanged().debounce(1500).collect { now ->
+            store.settings.state.map { s -> (s.plSpeed to s.channelSpeed).takeIf { ListSpeeds.on(s) && it != (s.plSpeedBase to s.channelSpeedBase) } }.distinctUntilChanged().debounce(1500).collect { now ->
                 if (now != null) savedBase(store.settings.value)?.let { b -> runCatching { forThisPerson { site(b) } } }
             }
         }
@@ -257,7 +257,7 @@ class ServerSync(private val store: Store, private val scope: CoroutineScope,
 
     /** Celevision: the settings shared with the website, when that is switched on (data/SiteSettings.kt) */
     private suspend fun site(base: String) = siteTurn.withLock {
-        // the playlists' speeds always, the rest when it is switched on
+        // the playlists' and channels' speeds always, the rest when it is switched on
         runCatching { ListSpeeds.sync(store, { PersonNet.get("$base/api/p/yt/settings", headers()) }, { PersonNet.post("$base/api/p/yt/settings", it, headers()) }) }
             .onFailure { if (it is CancellationException) throw it }
         SiteSettings.sync(store, { PersonNet.get("$base/api/p/yt/settings", headers()) }, { PersonNet.post("$base/api/p/yt/settings", it, headers()) })
