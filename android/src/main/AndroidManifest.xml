@@ -124,6 +124,9 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- TubeHaus+ 日本語 mode: a video's words, from its notifications (Nihongo.kt) -->
+        <activity android:name=".NihongoActivity" android:exported="false" android:theme="@style/Theme.TubeHaus" />
+
         <!-- TubeHaus+: the Watch later button of a new video's notification -->
         <receiver android:name=".LaterReceiver" android:exported="false" />
 

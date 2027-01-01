@@ -191,6 +191,7 @@ class UploadAlertJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         work = scope.launch {
             runCatching { AccountAlerts.check(applicationContext) }
+            runCatching { Nihongo.check(applicationContext) }   // TubeHaus+ 日本語 mode (Nihongo.kt); nothing for other accounts
             val ok = runCatching { UploadAlerts.check(applicationContext) }.getOrDefault(false)
             // smart downloads and the channels saved by themselves go on with the app closed (Discord): the job stays
             // until they are down, as long as Android lets it
