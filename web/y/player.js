@@ -383,10 +383,10 @@ export class Player {
     // (storage that can't be read, blocked or turned off, just has no pick)
     let pick = null;
     try { pick = readPick(sessionStorage.getItem("yt.speed")); } catch { }
-    // Celevision: a playlist with a speed of its own starts its videos at that one
+    // Celevision: a playlist with a speed of its own starts its videos at that one; then the channel's, then the default
     const list = this.on.list?.() || "", own = listRate(settings.plSpeed, list);
     this.rateList = own ? list : "";
-    this.rate = startRate(info.videoId, own || settings.speed, pick, this.rateList);
+    this.rate = startRate(info.videoId, own || (settings.speedPerChannel && listRate(settings.chSpeed, this.on.channel?.(info))) || settings.speed, pick, this.rateList);
     this.rateLoading = false;
     this.video.defaultPlaybackRate = this.video.playbackRate = this.rate;
     this.startAudio();
@@ -1103,9 +1103,10 @@ export class Player {
       // held down for 2x, still loading or a late event for the rate the load set: not a speed to keep
       if (!this.info || !isPick(v.playbackRate, this.rate, { loading: this.rateLoading, held: this.root.classList.contains("held2x") })) return;
       this.rate = v.playbackRate;
-      // for this video only; with "remember playback speed" it becomes the default speed too
+      // for this video, and for its channel when Settings says so (none when it is the default speed)
       try { sessionStorage.setItem("yt.speed", JSON.stringify({ id: this.info.videoId, r: this.rate, l: this.rateList || undefined })); } catch { }
-      if (settings.rememberSpeed && !this.rateList) settings.speed = this.rate;
+      const ch = !this.rateList && settings.speedPerChannel && this.on.channel?.(this.info);
+      if (ch) this.on.channelSpeed?.(ch, Math.abs(this.rate - (+settings.speed || 1)) < 0.001 ? 0 : this.rate);
     });
     v.addEventListener("ended", () => {
       if (v.loop) return;

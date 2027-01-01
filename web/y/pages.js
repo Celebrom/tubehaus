@@ -2,7 +2,8 @@
 import { $, $$, el, esc, icon, api, androidApp, APP_FILE, lib, settings, local, toast, incognito, fmtTime, fmtViews, ago, thumb, normVideo, pickThumb, localUrl, safeHtml, linkify, dropCache, PUBLIC, INSTANCE_PUBLIC, GUEST, signOut, localLibrary, IPHONE, IPAD, siteName, KEEP, kept, modeReady, SERVER_SETTINGS, SERVER_VERSION, STREAM_SERVERS, releaseUrl } from "./util.js";
 import { state, card, metaLine, chAvatar, channelCard, playlistCard, norm, remember, known, fillProgress, clearWatchedCache, infinite, avatar, subBtn, isSub, navigate, popup, mi, videoMenu, dialog, loadLib, setList, pageCleanup, renderGuideSubs, blockChannel, hideVideos, hideImported, hiddenSettled, confirmDialog, refresh } from "./core.js";
 import { SB_CATS } from "./player.js";
-import { SPEEDS, listRate, keepsRate, withListRate } from "./speed.js";
+import { SPEEDS, listRate, keepsRate } from "./speed.js";
+import { keepRate } from "./speedstore.js";
 import { $t, LANG, LANGS, LOCALE, REGION, fmtShort, langLabel } from "./i18n.js";
 import { bgFallback } from "./avatars.js";
 import { LOCAL_SORTS, viewLimit, refineSearch, searchSourceSort } from "./search-filters.js";
@@ -748,14 +749,14 @@ export async function playlist(page, m, alive, restoring) {
       e.stopPropagation();
       const now = listRate(settings.plSpeed, id);
       popup(spd, [0, ...SPEEDS.filter((s) => s >= 0.5)].map((s) => `<div class="mi" data-a="${s}" ${s === now ? 'aria-current="true"' : ""}><span style="display:flex${s === now ? "" : ";visibility:hidden"}">${icon("check")}</span><span>${esc(s ? s + "x" : $t("Use individual default video speed"))}</span></div>`).join(""),
-        (a) => setListRate(id, +a), { align: "left" });
+        (a) => keepRate("plSpeed", id, +a), { align: "left" });
     };
   }
   $(".del", page)?.addEventListener("click", async () => {
     if (!(await confirmDialog($t("\"{0}\" 재생목록을 삭제할까요?", p.title), $t("삭제")))) return;
     await lib("pl/del", { method: "POST", body: { id } });
     delete state.lib.playlists[id];
-    if (listRate(settings.plSpeed, id)) setListRate(id, 0);
+    if (listRate(settings.plSpeed, id)) keepRate("plSpeed", id, 0);
     toast($t("재생목록을 삭제했어요"));
     navigate("/feed/playlists", { replace: true });
   });
@@ -766,16 +767,6 @@ export async function playlist(page, m, alive, restoring) {
     state.lib.playlists[id] = r.playlist;
     $(".pl-hero h1", page).textContent = t.trim();
   });
-}
-
-// Celevision: the speed a playlist's videos start at, kept with the account. The account's own list is read first: the app
-// or another tab may have changed another playlist's since this page opened (unless this browser has one still to send)
-async function setListRate(id, r) {
-  let now = settings.plSpeed;
-  if (!local.get("settingsDirty", []).includes("plSpeed")) {
-    try { const a = await api("/api/p/yt/settings", { quiet: true }); if (a?.settings && local.get("settingsFor", "") === "u:" + (a.user || "")) now = a.settings.plSpeed || now; } catch { }
-  }
-  settings.plSpeed = withListRate(now, id, r);
 }
 
 // who a playlist is shared with (#668): its owner adds accounts of this server and takes them out
@@ -1255,8 +1246,9 @@ export function settingsPage(page) {
       ${tog("hideComments", $t("댓글 숨기기"), $t("영상 아래에 댓글을 보이지 않아요"))}
       ${tog("calm", $t("차분 모드"), $t("홈은 구독 채널의 새 영상만, 쇼츠·인기·추천 영상은 숨기고, 자동재생은 끄고, 댓글은 눌러야 보여요"))}
       ${tog("autoplay", $t("자동재생"), $t("영상이 끝나면 다음 영상을 재생해요"))}
-      ${row($t("기본 재생 속도"), sel("speed", speeds), $t("새 영상은 이 속도로 시작해요. 보는 중에 바꾼 속도는 그 영상에만 써요"))}
-      ${tog("rememberSpeed", $t("재생 속도 기억"), $t("보는 중에 고른 재생 속도가 기본 재생 속도가 돼요"))}
+      ${row($t("기본 재생 속도"), sel("speed", speeds))}
+      ${tog("speedPerChannel", $t("Remember the speed for each channel"), $t("A speed you pick while watching is kept for that channel's videos"))}
+      <button class="sx-row sx-chspd" hidden><span class="sx-tx"><b>${$t("Forget the channel speeds")}</b><small></small></span></button>
       ${row($t("프레임 속도"), sel("fpsPref", [["", $t("60프레임 먼저, 그 안에서 최고 해상도 (기본)")], ["res", $t("해상도 먼저, 같은 해상도면 60프레임")]]), $t("1440p 30프레임과 1080p 60프레임처럼 둘 다 될 때 고르는 기준이에요"))}
       ${row($t("선호 화질"), sel("quality", [["auto", $t("최고 화질 (기본)")], ["4320", "8K (4320p)"], ["2160", "4K (2160p)"], ["1440", "1440p"], ["1080", "1080p"], ["720", "720p"], ["480", "480p"], ["360", "360p"], ["240", "240p"], ["144", "144p"]]), $t("화질을 알아서 낮추지 않고 이 화질로 고정해요 (영상에 없으면 그 아래 최고)"))}
       ${tog("fitScreen", $t("화면에 맞는 화질까지만"), $t("이 화면이 보여 줄 수 있는 것보다 높은 화질은 받지 않아요 (다음 영상부터)"))}
@@ -1335,6 +1327,14 @@ export function settingsPage(page) {
     $(".sx-main", page)?.insertAdjacentHTML("beforeend", `<a class="sx-ver" href="${releaseUrl(SERVER_VERSION)}" target="_blank" rel="noopener">${esc($t("튜브하우스"))} v${esc(SERVER_VERSION)}</a>`);
   });
   recSettings(page);
+  // the channels' own speeds, as in the app: the row is there once there are some
+  const chs = $(".sx-chspd", page);
+  const showChs = () => { const n = Object.keys(S.chSpeed || {}).length; chs.hidden = !n; $("small", chs).textContent = $t("{0} channels have a speed of their own", n); };
+  showChs();
+  chs.onclick = () => { S.chSpeed = {}; toast($t("저장됨")); };
+  const chsNew = (e) => { if (e.detail === "chSpeed") showChs(); };
+  addEventListener("settings", chsNew);
+  pageCleanup.push(() => removeEventListener("settings", chsNew));
   const langButton = $(".rec-languages", page);
   const showLanguages = () => {
     const names = LANGS.filter(([code]) => S.recLanguages.includes(code)).map(([, name]) => name);

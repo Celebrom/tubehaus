@@ -1,4 +1,5 @@
 // Watch page, Shorts, mini player
+import { keepRate } from "./speedstore.js";
 import { $, $$, el, esc, icon, api, lib, settings, toast, fmtTime, fmtViews, fmtCount, ago, epoch, exactTime, thumb, normVideo, metaOf, pickThumb, fmtSubs, safeHtml, linkify, parseT, copy, PUBLIC, siteName, incognito, modeReady, GUEST } from "./util.js";
 import { matchesLanguage } from "./recommendation-language.js";
 import { atrack, videoInfo, videoInfoFast, prefetch, player, state, card, videoVisible, norm, remember, known, fillProgress, infinite, avatar, subBtn, navigate, videoMenu, shareDialog, saveDialog, downloadDialog, keysDialog, setList, inList, queue, setPosCache, hasPos, ensurePos, posToken, applyPosFetched, getPos, isWatched, setWatched, onWatchedChange, pageCleanup, popup, closePopup, syncWatchedMenuItem, mi } from "./core.js";
@@ -154,6 +155,9 @@ function prevItem() {
   if (W.pl && W.plIndex > 0 && !W.plWait) { const i = W.plIndex - 1; return `/watch?v=${W.pl.videos[i].id}&list=${encodeURIComponent(W.pl.id)}&index=${i + 1}`; }
   return null;
 }
+// a video's channel, for the speed kept for it; not in Shorts, as in the app
+player.on.channel = (info) => (location.pathname.startsWith("/shorts") ? "" : info.authorId || "");
+player.on.channelSpeed = (id, r) => keepRate("chSpeed", id, r);
 player.on.list = () => W.pl?.id;   // the playlist being played: it can have a speed of its own
 player.on.next = () => { const n = nextItem(); if (n) goWatch(n.href); };
 player.on.prev = () => {

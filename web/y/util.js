@@ -84,7 +84,7 @@ export const DEFAULTS = {
   capBg: 75,              // background opacity %
   autoTranslate: true,    // translated captions when a video has none in your language
   speed: 1,
-  rememberSpeed: false,
+  rememberSpeed: false,   // TubeHaus: a pick becomes the default speed; Celevision keeps it for the channel instead
   volume: 1,
   musicVolume: 1,         // the music player's own volume (#536)
   muted: false,
@@ -110,6 +110,8 @@ export const DEFAULTS = {
   corners: "square",      // TubeHaus+: square | round (y/corners.js)
   loadAhead: 10,          // TubeHaus+: rows whose pictures (and cards) are ready before they scroll in; 0 = as TubeHaus
   swipeLater: true,       // Celevision: Home and Subscriptions, on a touch screen: a video pulled left goes to Watch later
+  speedPerChannel: true,  // Celevision: a speed picked while watching is kept for that channel (chSpeed), as in the app
+  chSpeed: {},
   plSpeed: {},            // Celevision: a playlist's own speed by its id (speed.js listRate); none = the default speed
   hideLogo: false,        // no logo in the top bar and the side menu
   homeShorts: true,       // Home: the Shorts row (#259)
