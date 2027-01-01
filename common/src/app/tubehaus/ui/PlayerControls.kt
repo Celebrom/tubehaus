@@ -4,7 +4,7 @@ import app.tubehaus.engine.YouTube
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.geometry.Size
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import app.tubehaus.ui.sideways.detectHorizontalDragGestures // Celevision: mostly sideways drags only
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.togetherWith
