@@ -19,13 +19,12 @@ import java.io.File
  *
  * Asked with the new videos, about every 15 minutes (UploadAlertJob, one line there):
  *  - a suggestion, when the server says it is the moment ("Hey! J'ai trouvé ça, écoute ça"): at most once a day,
- *    at the hours the person usually watches, less often when they are ignored; a tap opens the video;
- *  - the quiz after a Japanese video watched through: 3 to 5 of its words, answered in [NihongoActivity].
+ *    at the hours the person usually watches, less often when they are ignored; a tap opens the video, and
+ *    "Mots à voir avant" its most frequent unsure words ([NihongoActivity]).
  */
 object Nihongo {
     private const val CHANNEL = "nihongo"
     private const val ID_SUGGEST = 4801
-    private const val ID_QUIZ = 4802
     val bg = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
     private fun endpoint(ctx: Context): Pair<String, Map<String, String>>? = ctx.tube.state.sync.endpoint()
@@ -51,7 +50,6 @@ object Nihongo {
         File(ctx.filesDir, "nihongo-on.txt").writeText("on")
         shortcut(ctx)
         if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return
-        quiz(ctx)
         suggest(ctx)
     }
 
@@ -69,9 +67,9 @@ object Nihongo {
         return PendingIntent.getActivity(ctx, req, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private fun words(ctx: Context, id: String, mode: String, req: Int): PendingIntent {
-        val i = Intent(ctx, NihongoActivity::class.java).setData(Uri.parse("tubehausplus:nihongo/$mode/$id"))
-            .putExtra("id", id).putExtra("mode", mode).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun words(ctx: Context, id: String, req: Int): PendingIntent {
+        val i = Intent(ctx, NihongoActivity::class.java).setData(Uri.parse("tubehausplus:nihongo/preview/$id"))
+            .putExtra("id", id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return PendingIntent.getActivity(ctx, req, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
@@ -94,27 +92,8 @@ object Nihongo {
             .setStyle(if (pic != null) NotificationCompat.BigPictureStyle().bigPicture(pic).bigLargeIcon(null as android.graphics.Bitmap?).setSummaryText(v.optString("title"))
                 else NotificationCompat.BigTextStyle().bigText(v.optString("title") + "\n" + line))
             .setContentIntent(openVideo(ctx, id, 40))
-            .addAction(0, "Mots à voir avant", words(ctx, id, "preview", 41))
+            .addAction(0, "Mots à voir avant", words(ctx, id, 41))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .build())
-    }
-
-    private suspend fun quiz(ctx: Context) {
-        val q = get(ctx, "quiz/pending")?.optJSONObject("quiz") ?: return
-        val id = q.optString("id").takeIf { it.length == 11 } ?: return
-        val told = File(ctx.filesDir, "nihongo-quiz-told.txt")
-        val seen = if (told.exists()) told.readLines() else emptyList()
-        if (id in seen) return
-        told.writeText((seen + id).takeLast(200).joinToString("\n"))
-        val n = q.optJSONArray("words")?.length() ?: 0
-        val nm = channel(ctx) ?: return
-        nm.notify(ID_QUIZ, NotificationCompat.Builder(ctx, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Tu as compris ces mots ?")
-            .setContentText("$n mots de « ${q.optString("title")} » · 10 secondes")
-            .setContentIntent(words(ctx, id, "quiz", 42))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .build())
     }
@@ -134,9 +113,6 @@ object Nihongo {
         }
     }
 
-    fun cancelQuiz(ctx: Context) {
-        ctx.getSystemService(NotificationManager::class.java)?.cancel(ID_QUIZ)
-    }
 
     private fun picture(url: String): android.graphics.Bitmap? = runCatching {
         Net.client.newCall(okhttp3.Request.Builder().url(url).build()).execute().use { r ->
