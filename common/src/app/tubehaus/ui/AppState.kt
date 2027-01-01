@@ -588,7 +588,11 @@ class AppState(val platform: Platform, val store: Store, private val parent: App
         else srv?.let { "$it/playlist?list=$id" } ?: "https://www.youtube.com/playlist?list=$id"
     }
 
-    fun share(title: String, url: String) {
+    /** Celevision: YouTube's link or the server's, asked before sharing (ShareChoice.kt) */
+    var shareAsk by mutableStateOf<ShareAsk?>(null)
+    fun share(title: String, url: String) { shareAsk = shareAsk(title, url, store.settings.value.server) ?: return sendLink(title, url) }
+
+    fun sendLink(title: String, url: String) {
         if (!platform.share(title, url)) toast(tr("Link copied"))
     }
 

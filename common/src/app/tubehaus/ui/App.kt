@@ -250,6 +250,7 @@ fun App(app: AppState) {
                     // first thing on opening (after the first-run pages), then once a month
                     app.reminder?.let { ReminderDialog(app, it) }
                     app.importAsk?.let { ImportAskDialog(it) }
+                    app.shareAsk?.let { ShareChoice(app, it) }
                     if (app.discord) DiscordDialog(app)
                     app.crash?.let { CrashDialog(app, it) }
                     if (!app.extra) SmartDownloads(app)

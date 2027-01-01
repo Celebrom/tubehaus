@@ -51,4 +51,6 @@ internal val PLUS_FR: Map<String, String> = mapOf(
     "The Celevision name at the top" to "Le nom Celevision en haut",
     "Each time the app opens: a newer TubeHaus+ from your server, and fixes for when YouTube changes something" to "À chaque ouverture : une nouvelle version de TubeHaus+ sur votre serveur, et des correctifs quand YouTube change quelque chose",
     "Manage accounts" to "Gérer les comptes",
+    "YouTube link" to "Lien YouTube",
+    "Link to my server" to "Lien de mon serveur",
 )
