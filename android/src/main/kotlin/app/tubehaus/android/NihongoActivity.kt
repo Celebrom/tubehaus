@@ -55,7 +55,7 @@ class NihongoActivity : Activity() {
                 actions.addView(button("Passer") { send(id, "quiz", skip = true) })
                 actions.addView(button("Envoyer") { send(id, "quiz", skip = false) })
             } else {
-                actions.addView(button("Enregistrer") { send(id, "preview", skip = false, then = false) })
+                actions.addView(button("Enregistrer") { b -> send(id, "preview", skip = false, then = false, btn = b) })
                 actions.addView(button("Regarder") {
                     send(id, "preview", skip = false, then = false)
                     startActivity(Intent(this@NihongoActivity, MainActivity::class.java).apply {
@@ -68,44 +68,77 @@ class NihongoActivity : Activity() {
         }
     }
 
-    private fun button(text: String, onClick: () -> Unit) = Button(this).apply {
-        this.text = text; isAllCaps = false; setOnClickListener { onClick() }
+    private fun button(text: String, onClick: (Button) -> Unit): Button = Button(this).apply {
+        this.text = text; isAllCaps = false; setOnClickListener { onClick(this) }
     }
 
     private fun row(w: JSONObject): View {
         val word = w.optString("word"); val reading = w.optString("reading")
         val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, dp(8)) }
-        val text = TextView(this).apply {
-            val meaning = w.optString("meaning")
-            this.text = word + (if (reading.isNotEmpty() && reading != word) "  $reading" else "") + (if (meaning.isNotEmpty()) "\n$meaning" else "")
-            textSize = 20f
+        // the word alone; its reading and its meaning only when asked (かな, sens)
+        val meaning = w.optString("meaning")
+        val left = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        r.addView(text)
+        left.addView(TextView(this).apply { this.text = word; textSize = 22f })
+        val rd = TextView(this).apply { this.text = reading; textSize = 16f; alpha = 0.75f; visibility = View.GONE }
+        val mn = TextView(this).apply { this.text = meaning; textSize = 14f; alpha = 0.75f; visibility = View.GONE }
+        left.addView(rd); left.addView(mn)
+        val reveal = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun small(label: String, target: TextView) = TextView(this).apply {
+            this.text = label; textSize = 14f; setPadding(0, dp(4), dp(18), dp(4))
+            setTextColor(0xFF2BB5A4.toInt())
+            setOnClickListener {
+                val show = target.visibility != View.VISIBLE
+                target.visibility = if (show) View.VISIBLE else View.GONE
+                this.alpha = if (show) 0.5f else 1f
+            }
+        }
+        if (reading.isNotEmpty() && reading != word) reveal.addView(small("かな", rd))
+        if (meaning.isNotEmpty()) reveal.addView(small("sens", mn))
+        if (reveal.childCount > 0) left.addView(reveal)
+        r.addView(left)
         val btns = listOf("unknown" to "✗", "learning" to "~", "known" to "✓").map { (state, label) ->
             Button(this).apply { this.text = label; tag = state; minWidth = dp(48); minimumWidth = dp(48) }
         }
         fun pick(state: String) {
             answers[word] = reading to state
-            btns.forEach { it.alpha = if (it.tag == state) 1f else 0.35f }
+            btns.forEach { it.alpha = if (it.tag == state) 1f else 0.35f; it.isSelected = it.tag == state }
         }
         btns.forEach { b -> b.setOnClickListener { pick(b.tag as String) }; r.addView(b) }
         when (w.optString("state")) { "learning" -> pick("learning"); "known" -> pick("known") }
         return r
     }
 
-    private fun send(id: String, mode: String, skip: Boolean, then: Boolean = true) {
+    private fun send(id: String, mode: String, skip: Boolean, then: Boolean = true, btn: Button? = null) {
         val arr = JSONArray()
         if (!skip) for ((word, v) in answers) arr.put(JSONObject().put("word", word).put("reading", v.first).put("state", v.second).put("known", v.second == "known"))
+        if (btn != null && arr.length() == 0) { toast("Touche ✗, ~ ou ✓ sur au moins un mot"); return }
         val body = JSONObject().put("answers", arr).put("mode", mode).put("video", id)
         val ctx = applicationContext
+        val was = btn?.text
+        btn?.isEnabled = false; btn?.text = "…"
+        val n = arr.length()
         // sent from a job of its own, not this screen's: the answers still go when the screen closes right away
         Nihongo.bg.launch {
-            Nihongo.post(ctx, "calib", body)
+            val ok = Nihongo.post(ctx, "calib", body)
             if (mode == "quiz") Nihongo.cancelQuiz(ctx)
+            main.post {
+                if (skip) return@post
+                android.widget.Toast.makeText(ctx, if (ok) "✓ $n mot${if (n > 1) "s" else ""} enregistré${if (n > 1) "s" else ""}" else "Pas enregistré : pas de connexion au serveur", android.widget.Toast.LENGTH_SHORT).show()
+                if (btn != null && !isDestroyed) {
+                    btn.text = if (ok) "✓ Enregistré" else was
+                    main.postDelayed({ if (!isDestroyed) { btn.text = was; btn.isEnabled = true } }, 1500)
+                }
+            }
         }
         if (then) finish()
     }
+
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private fun toast(t: String) = android.widget.Toast.makeText(this, t, android.widget.Toast.LENGTH_SHORT).show()
 
     override fun onDestroy() {
         super.onDestroy()
