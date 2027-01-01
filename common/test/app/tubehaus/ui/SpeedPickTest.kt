@@ -89,4 +89,17 @@ class SpeedPickTest {
         assertNull(speedPick(next, null, 3f))
         assertNull(speedPick(null, v.id, 3f))
     }
+
+    @Test
+    fun aPlaylistsOwnSpeedComesBeforeTheChannelsAndTheDefault() {
+        val set = Settings(speed = 1.5f, channelSpeed = mapOf(ch to 2f), plSpeed = mapOf("HPm" to 1f, "WL" to 1.25f))
+        assertEquals(1f, startSpeed(set, ch, v.id, null, "HPm"))
+        assertEquals(1.25f, startSpeed(set, ch, v.id, null, "wl"))
+        // a playlist without one, or no playlist: as before
+        assertEquals(2f, startSpeed(set, ch, v.id, null, "HPn"))
+        assertEquals(1.5f, startSpeed(set, other, next.id, null))
+        // picked by hand: that video only
+        assertEquals(1.75f, startSpeed(set, ch, v.id, SpeedPick(v.id, 1.75f), "HPm"))
+        assertEquals(1f, startSpeed(set, other, next.id, SpeedPick(v.id, 1.75f), "HPm"))
+    }
 }

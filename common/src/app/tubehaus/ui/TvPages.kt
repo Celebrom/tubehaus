@@ -260,8 +260,8 @@ fun TvPlaylist(app: AppState, id: String, title: String, seed: String) {
                     Text(listOf(p.author, p.countText).filter { it.isNotEmpty() }.joinToString("   ·   "),
                         fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 22.dp))
                     if (videos.isNotEmpty()) TvPlayPair(
-                        onPlay = { app.watch(videos[0], videos.drop(1), title = p.title) },
-                        onShuffle = { val s = videos.shuffled(); app.watch(s[0], s.drop(1), title = p.title) },
+                        onPlay = { app.watch(videos[0], videos.drop(1), title = p.title, list = id) },
+                        onShuffle = { val s = videos.shuffled(); app.watch(s[0], s.drop(1), title = p.title, list = id) },
                     )
                 }
             }

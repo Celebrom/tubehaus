@@ -54,7 +54,8 @@ class ServerSyncRecTest {
                         .associate { it.substringBefore(':').lowercase() to it.substringAfter(':').trim() }
                     val body = String(inp.readNBytes(h["content-length"]?.toInt() ?: 0))
                     val key = "$method $path"
-                    requests += key to body
+                    // (the playlists' speeds, asked for every round, are ListSpeedsTest's)
+                    if (key != "GET /api/p/yt/settings") requests += key to body
                     seen?.invoke(key)
                     val (code, text) = if (token && h["authorization"] != "Bearer tok-123") 401 to RecFixtures.REC_NOAUTH
                         else routes[key] ?: (404 to RecFixtures.OLD_REC_GET)

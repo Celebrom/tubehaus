@@ -23,6 +23,8 @@ internal val PLUS_FR: Map<String, String> = mapOf(
     "This server isn't taking new accounts right now" to "Ce serveur n'accepte pas de nouveaux comptes pour le moment",
     "Too many tries. Wait a little and try again" to "Trop d'essais. Attendez un peu avant de recommencer",
     "Starting tab, Shorts, loading ahead, notifications" to "Onglet de départ, Shorts, chargement d'avance, notifications",
+    "Default speed" to "Vitesse par défaut",
+    "Use individual default video speed" to "Utiliser la vitesse par défaut de chaque vidéo",
     "Starting tab" to "Onglet de départ",
     "Hide Shorts" to "Masquer les Shorts",
     "No Shorts tab" to "Pas d'onglet Shorts",

@@ -772,12 +772,14 @@ class Store(dir: Path) {
 
     fun deletePlaylist(id: String) {
         lib.update { it.copy(playlists = it.playlists - id) }
+        settings.update { if (id in it.plSpeed) it.copy(plSpeed = it.plSpeed - id) else it }
         push("/yt/pl/del") { put("id", id) }
     }
 
     /** an older server chose another ID for a playlist made here: use its ID, here and in what's still queued */
     fun renamePlaylistId(mine: String, theirs: String) {
         lib.update { l -> l.playlists[mine]?.let { l.copy(playlists = l.playlists - mine + (theirs to it)) } ?: l }
+        settings.update { s -> s.plSpeed[mine]?.let { s.copy(plSpeed = s.plSpeed - mine + (theirs to it)) } ?: s }
         queue.update { q ->
             q.map { op ->
                 val b = op.body

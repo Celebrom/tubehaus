@@ -807,8 +807,8 @@ fun LocalListScreen(app: AppState, key: String) {
         ListHeader(
             cover = if (app.store.settings.value.hideThumbs) "" else all.firstOrNull()?.thumb ?: "",
             title = title, line = line, enabled = videos.isNotEmpty(),
-            play = { videos.firstOrNull()?.let { app.watch(it, videos.drop(1), title) } },
-            shuffle = { videos.shuffled().let { s -> s.firstOrNull()?.let { app.watch(it, s.drop(1), title) } } },
+            play = { videos.firstOrNull()?.let { app.watch(it, videos.drop(1), title, list = key) } },
+            shuffle = { videos.shuffled().let { s -> s.firstOrNull()?.let { app.watch(it, s.drop(1), title, list = key) } } },
             panel = panel,
         ) {
             if (all.size > 1) Box {
@@ -823,6 +823,7 @@ fun LocalListScreen(app: AppState, key: String) {
                     }
                 }
             }
+            ListSpeedButton(app, key)
             // as many as fit in the time there is, each from where it was left (no other YouTube app does this)
             if (all.any { it.lengthSec > 0 }) Box {
                 PillButton(tr("Fit my time"), height = 36.dp) { fitMenu = true }
@@ -834,7 +835,7 @@ fun LocalListScreen(app: AppState, key: String) {
                             val picked = fitIn(videos, m * 60) { v -> lib.pos[v.id]?.getOrNull(0)?.toInt() ?: 0 }
                             if (picked.isEmpty()) app.toast(tr("Nothing here fits in {n} minutes").replace("{n}", "$m"))
                             else {
-                                app.watch(picked.first(), picked.drop(1), title)
+                                app.watch(picked.first(), picked.drop(1), title, list = key)
                                 app.toast(tr("{n} videos that fit: {t}").replace("{n}", "${picked.size}")
                                     .replace("{t}", duration(picked.sumOf { v -> left(v) { lib.pos[it.id]?.getOrNull(0)?.toInt() ?: 0 } })))
                             }
@@ -852,7 +853,7 @@ fun LocalListScreen(app: AppState, key: String) {
                     androidx.compose.material3.DropdownMenuItem(text = { Text(tr("Add all to queue")) }, onClick = {
                         menu = false
                         val pb = app.playback
-                        if (pb.video == null || pb.music) videos.firstOrNull()?.let { app.watch(it, videos.drop(1)) }
+                        if (pb.video == null || pb.music) videos.firstOrNull()?.let { app.watch(it, videos.drop(1), list = key) }
                         else { videos.forEach { pb.queueAdd(it) }; app.toast(tr("Added {n} videos to the queue").replace("{n}", "${videos.size}")) }
                     })
                     if (canSave) androidx.compose.material3.DropdownMenuItem(text = { Text(tr("Save all for offline")) }, onClick = {
@@ -915,7 +916,7 @@ fun LocalListScreen(app: AppState, key: String) {
                 }
             }), onMove = { to -> app.store.movePlaylistItem(key, i, to.coerceIn(0, videos.lastIndex)) }) {
                 // the list from here: the whole of it in the watch page's box (the ones above too), under its name
-                VideoRow(v, app, extra = extra) { app.watch(v, videos.drop(i + 1), title, before = videos.take(i)) }
+                VideoRow(v, app, extra = extra) { app.watch(v, videos.drop(i + 1), title, before = videos.take(i), list = key) }
             }
         }
     } }

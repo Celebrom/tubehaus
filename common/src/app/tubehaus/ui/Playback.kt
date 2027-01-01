@@ -23,6 +23,7 @@ import app.tubehaus.engine.YtError
 import app.tubehaus.rec.Learn
 import app.tubehaus.data.KeptQueue
 import app.tubehaus.data.SongMeta
+import app.tubehaus.data.ListSpeeds
 import app.tubehaus.data.Settings
 import app.tubehaus.engine.Music
 import app.tubehaus.engine.Song
@@ -110,6 +111,11 @@ class Playback(private val app: AppState) {
     private var round by mutableStateOf<List<Video>>(emptyList())
     /** that list, for the watch page's list box: the videos already played in it stay there, above the one playing */
     val list: List<Video> get() = round
+    /** Celevision: the playlist the video was started from (its id) and what was in it: one played from the queue on
+     *  the way, or a suggestion after its end, isn't one of its videos */
+    private class FromList(val id: String, val videos: Set<String>)
+    private var from: FromList? = null
+    private fun listNow(): String = from?.takeIf { video?.id in it.videos }?.id.orEmpty()
     /** that list's name (a playlist's, a Mix's), "" when it has none: a queue made by hand, a list from a page */
     var listTitle by mutableStateOf("")
         private set
@@ -436,15 +442,15 @@ class Playback(private val app: AppState) {
 
     /** [title]: the name of the list [newQueue] comes from (a new list takes it; null keeps the one going on);
      *  [before]: that list's videos ahead of [v], when it was picked from the middle of it */
-    fun open(v: Video, newQueue: List<Video> = emptyList(), startSec: Long? = null, title: String? = null, before: List<Video> = emptyList()) {
-        openVideo(v, newQueue, startSec, asSong = false, title, before)
+    fun open(v: Video, newQueue: List<Video> = emptyList(), startSec: Long? = null, title: String? = null, before: List<Video> = emptyList(), list: String? = null) {
+        openVideo(v, newQueue, startSec, asSong = false, title, before, list = list)
     }
 
     /** the next video opened waits for Play, once (Settings → New windows start paused) */
     var holdNext = false
 
     /** [load] false: shown only, nothing asked of YouTube nor put in the player until Play (a song the kept queue brought back) */
-    private fun openVideo(v: Video, newQueue: List<Video>, startSec: Long?, asSong: Boolean, title: String? = null, before: List<Video> = emptyList(), autoplay: Boolean = true, load: Boolean = true) {
+    private fun openVideo(v: Video, newQueue: List<Video>, startSec: Long?, asSong: Boolean, title: String? = null, before: List<Video> = emptyList(), autoplay: Boolean = true, load: Boolean = true, list: String? = null) {
         val play = autoplay && !holdNext
         holdNext = false
         if (upNextJob?.isActive == true && upNext?.id != v.id) cancelUpNext()
@@ -452,7 +458,7 @@ class Playback(private val app: AppState) {
         // the one playing is remembered for Previous (#544): not on the way back, not songs, not the same video again
         val was = video
         if (!goingBack && !asSong && !music && was != null && was.id != v.id) {
-            earlier.addLast(Earlier(was, leftAt(was), queue, round, listTitle, loopList, ownQueue))
+            earlier.addLast(Earlier(was, leftAt(was), queue, round, listTitle, loopList, ownQueue, from))
             while (earlier.size > 30) earlier.removeFirst()
         }
         finishCurrent()
@@ -482,6 +488,9 @@ class Playback(private val app: AppState) {
             mine -> if (round.none { it.id == v.id }) round = listOf(v) + queue else round = round + queue.filter { q -> round.none { it.id == q.id } }
             round.none { it.id == v.id } -> { round = emptyList(); loopList = false; listTitle = "" }
         }
+        // Celevision: the playlist it was started from; what follows by itself goes on with it
+        if (asSong) from = null
+        else if (list != null) from = FromList(list, (before + v + newQueue).mapTo(HashSet()) { it.id }).takeIf { list.isNotEmpty() }
         stream = null
         details = null; related = null; detailsFailed = false
         error = null; errorAge = false; errorWall = false
@@ -661,7 +670,7 @@ class Playback(private val app: AppState) {
                 startMs = (startSec ?: 0) * 1000,
                 maxHeight = cap,
                 autoplay = autoplay,
-                speed = if (music) 1f else startSpeed(set, video?.channelId.orEmpty().ifEmpty { s.channelId }, video?.id ?: s.id, picked),
+                speed = if (music) 1f else startSpeed(set, video?.channelId.orEmpty().ifEmpty { s.channelId }, video?.id ?: s.id, picked, listNow()),
                 audioOnly = (music && set.musicAudioOnly && !withVideo) || (!music && soundOnly),
                 codec = codecFor?.takeIf { it.first == s.id }?.second ?: set.codec,
                 audioQuality = set.audioQuality,
@@ -873,6 +882,8 @@ class Playback(private val app: AppState) {
         if (music) return
         val v = video
         picked = speedPick(v, player.state.value.videoId, x) ?: return
+        // a playlist with a speed of its own: for this video only, its channel's stays as it was
+        if (listSpeed(store.settings.value, listNow()) != null) return
         val cid = v?.channelId.orEmpty()
         store.settings.update { keepSpeedPick(it, cid, x) }
     }
@@ -1021,7 +1032,7 @@ class Playback(private val app: AppState) {
     private fun dropQueue() { if (!app.extra) store.keepMusicQueue(null) }
 
     /** a video watched before this one, as it was left: where in it, and its list with what was still to come */
-    private class Earlier(val video: Video, val atMs: Long, val queue: List<Video>, val round: List<Video>, val title: String, val loop: Boolean, val own: Boolean)
+    private class Earlier(val video: Video, val atMs: Long, val queue: List<Video>, val round: List<Video>, val title: String, val loop: Boolean, val own: Boolean, val from: FromList?)
 
     /** the videos watched before this one: Previous goes back through them (#544) */
     private val earlier = ArrayDeque<Earlier>()
@@ -1041,6 +1052,7 @@ class Playback(private val app: AppState) {
         // a queue made by hand stays as it is now
         val mine = ownQueue
         goingBack = true
+        from = e.from
         try { open(e.video, startSec = e.atMs / 1000) } finally { goingBack = false }
         // its playlist comes back as it was, with what was still to come: the video left is the next one again
         if (!mine) {
@@ -1329,10 +1341,14 @@ internal fun keepSpeedPick(set: Settings, channelId: String, x: Float): Settings
     if (!set.speedPerChannel || channelId.isEmpty()) set
     else set.copy(channelSpeed = if (x == set.speed) set.channelSpeed - channelId else set.channelSpeed + (channelId to x))
 
-/** the speed the video [id] of [channelId] starts at: the one [picked] for it (played again), else the one
- *  chosen for its channel (when Settings keeps them), else the Default speed */
-internal fun startSpeed(set: Settings, channelId: String, id: String, picked: SpeedPick?): Float =
+/** Celevision: the speed kept for the playlist [list] (a list's page → Speed), null when it has none */
+internal fun listSpeed(set: Settings, list: String): Float? = if (list.isEmpty()) null else set.plSpeed[ListSpeeds.key(list)]
+
+/** the speed the video [id] of [channelId] starts at: the one [picked] for it (played again), else the one of the
+ *  playlist [list] it plays from, else the one chosen for its channel (when Settings keeps them), else the Default speed */
+internal fun startSpeed(set: Settings, channelId: String, id: String, picked: SpeedPick?, list: String = ""): Float =
     picked?.takeIf { it.id == id }?.speed
+        ?: listSpeed(set, list)
         ?: set.channelSpeed[channelId]?.takeIf { set.speedPerChannel }
         ?: set.speed
 

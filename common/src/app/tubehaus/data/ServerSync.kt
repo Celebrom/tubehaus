@@ -164,6 +164,11 @@ class ServerSync(private val store: Store, private val scope: CoroutineScope,
         useSettings(store.settings.value)
         scope.launch { store.settings.state.collect(::useSettings) }
         scope.launch {
+            store.settings.state.map { s -> s.plSpeed.takeIf { ListSpeeds.on(s) && it != s.plSpeedBase } }.distinctUntilChanged().debounce(1500).collect { now ->
+                if (now != null) savedBase(store.settings.value)?.let { b -> runCatching { forThisPerson { site(b) } } }
+            }
+        }
+        scope.launch {
             // a setting the website has too was changed (or the switch put on): told in a moment, not at the next round
             store.settings.state.map { s -> s.takeIf(SiteSettings::on)?.let { SiteSettings.of(it) to it.siteBase } }.distinctUntilChanged().debounce(1500).collect { now ->
                 if (now != null && now.first != now.second) savedBase(store.settings.value)?.let { b -> runCatching { forThisPerson { site(b) } } }
@@ -252,6 +257,9 @@ class ServerSync(private val store: Store, private val scope: CoroutineScope,
 
     /** Celevision: the settings shared with the website, when that is switched on (data/SiteSettings.kt) */
     private suspend fun site(base: String) = siteTurn.withLock {
+        // the playlists' speeds always, the rest when it is switched on
+        runCatching { ListSpeeds.sync(store, { PersonNet.get("$base/api/p/yt/settings", headers()) }, { PersonNet.post("$base/api/p/yt/settings", it, headers()) }) }
+            .onFailure { if (it is CancellationException) throw it }
         SiteSettings.sync(store, { PersonNet.get("$base/api/p/yt/settings", headers()) }, { PersonNet.post("$base/api/p/yt/settings", it, headers()) })
     }
 

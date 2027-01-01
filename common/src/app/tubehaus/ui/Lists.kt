@@ -246,6 +246,8 @@ fun ItemGrid(
     playsOn: Boolean = false,
     /** with [playsOn]: the list's name, shown over it in the watch page's box */
     listName: String? = null,
+    /** and its id, for the speed it may have */
+    listId: String = "",
     /** the list has no more pages: a small "that's all" mark closes it, so the end reads as an end */
     ended: Boolean = false,
 ) {
@@ -315,7 +317,7 @@ fun ItemGrid(
                 when (it) {
                     is Video -> SwipeLater(it, app) { if (rows) VideoRow(it, app, queue = if (playsOn) after(list, i) else emptyList(), thumbWidth = if (big) bigThumb else 168.dp, big = big,
                         // all of the list in the watch page's box, the videos before this one too, under its name
-                        onClick = if (playsOn) ({ app.watch(it, after(list, i), listName, before = before(list, i)) }) else null)
+                        onClick = if (playsOn) ({ app.watch(it, after(list, i), listName, before = before(list, i), list = listId) }) else null)
                         // TV: the big-screen card, which grows in a white frame when chosen
                         else if (tv) TvCard(it, app, Modifier.fillMaxWidth().padding(bottom = 30.dp))
                         else if (hero && i == 0) HeroCard(it, app)

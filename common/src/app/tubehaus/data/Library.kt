@@ -310,6 +310,11 @@ data class Settings(
     val siteSettings: Boolean = false,
     val siteBase: Map<String, String> = emptyMap(),
     val siteOwner: String = "",
+    /** Celevision: a playlist's own speed by its id ("WL" Watch later, "LL" the liked ones), kept with the account
+     *  whatever [siteSettings] says (data/ListSpeeds.kt); [plSpeedBase]: what the account last had, [plSpeedOwner]: whose */
+    val plSpeed: Map<String, Float> = emptyMap(),
+    val plSpeedBase: Map<String, Float> = emptyMap(),
+    val plSpeedOwner: String = "",
     val hideRelated: Boolean = false,
     /** phones: what comes next under the video as big cards (as YouTube's app), not rows with a small picture */
     val relatedCards: Boolean = false,

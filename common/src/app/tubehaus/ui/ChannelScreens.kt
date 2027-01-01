@@ -557,10 +557,11 @@ fun PlaylistScreen(app: AppState, id: String, title: String, seed: String = "") 
                 title = head?.title ?: title,
                 line = listOf(head?.author ?: "", head?.countText ?: "").filter { it.isNotEmpty() }.joinToString(" · "),
                 enabled = videos.isNotEmpty(),
-                play = { videos.firstOrNull()?.let { app.watch(it, videos.drop(1), head?.title ?: title) } },
-                shuffle = { val s = videos.shuffled(); app.watch(s[0], s.drop(1), head?.title ?: title) },
+                play = { videos.firstOrNull()?.let { app.watch(it, videos.drop(1), head?.title ?: title, list = id) } },
+                shuffle = { val s = videos.shuffled(); app.watch(s[0], s.drop(1), head?.title ?: title, list = id) },
                 panel = panel,
             ) {
+                    ListSpeedButton(app, id)
                     PillButton(tr("Save to library"), Sym.LibraryAdd.outline, height = 36.dp, enabled = videos.isNotEmpty()) {
                         // keep a copy on this device (the playlist on YouTube may change or vanish)
                         val pid = app.store.newPlaylist(head?.title ?: title, null)
@@ -577,7 +578,7 @@ fun PlaylistScreen(app: AppState, id: String, title: String, seed: String = "") 
     }
     SplitList({ header(true) }) { inList ->
         ItemGrid(pager.items, app, loading = pager.loading, onEnd = { pager.loadMore() }, ended = pager.started && pager.next == null && pager.failed == null, rows = true,
-            header = if (inList) ({ header(false) }) else null, playsOn = true, listName = head?.title ?: title)
+            header = if (inList) ({ header(false) }) else null, playsOn = true, listName = head?.title ?: title, listId = id)
     }
 }
 

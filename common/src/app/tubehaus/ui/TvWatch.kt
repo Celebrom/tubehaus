@@ -227,7 +227,7 @@ fun TvWatch(app: AppState) {
     }
     fun play(n: Video) {
         val qi = pb.queue.indexOfFirst { it.id == n.id }
-        app.watch(n, if (qi >= 0) pb.queue.drop(qi + 1) else emptyList())
+        app.watch(n, if (qi >= 0) pb.queue.drop(qi + 1) else emptyList(), list = if (qi >= 0) null else "")
         nextOpen = false; reveal()
     }
 
