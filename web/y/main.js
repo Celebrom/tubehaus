@@ -421,6 +421,7 @@ modeReady.then((pub) => {
     if (names.includes("calm") && kept) return location.reload();       // the whole interface changes
     // a browser this person hasn't used yet opened on Home before their starting tab was known
     if (first && openedAt === "/" && location.pathname + location.search === "/" && START[settings.startTab]) return navigate(START[settings.startTab], { replace: true });
+    if (names.every((n) => n === "plSpeed")) return;                 // nothing on these pages shows it
     if (["home", "subs", "settings"].includes(state.route)) refresh();
   } });
 }).catch(() => { });

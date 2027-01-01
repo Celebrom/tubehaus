@@ -110,6 +110,7 @@ export const DEFAULTS = {
   corners: "square",      // TubeHaus+: square | round (y/corners.js)
   loadAhead: 10,          // TubeHaus+: rows whose pictures (and cards) are ready before they scroll in; 0 = as TubeHaus
   swipeLater: true,       // Celevision: Home and Subscriptions, on a touch screen: a video pulled left goes to Watch later
+  plSpeed: {},            // Celevision: a playlist's own speed by its id (speed.js listRate); none = the default speed
   hideLogo: false,        // no logo in the top bar and the side menu
   homeShorts: true,       // Home: the Shorts row (#259)
   homeContinue: true,     // Home: "Continue watching" under the greeting

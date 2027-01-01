@@ -34,3 +34,22 @@ assert.deepEqual(readPick(JSON.stringify({ id: "dQw4w9WgXcQ", r: 1.75 })), { id:
 for (const s of ["1.5", null, "", "{", "[]", '{"id":1,"r":2}', '{"id":"A","r":0}', '{"id":"A"}']) assert.equal(readPick(s), null, String(s));
 
 console.log("speed OK");
+
+// Celevision: a playlist's own speed
+{
+  const { listRate, keepsRate, withListRate } = await import("../web/y/speed.js");
+  const m = withListRate({ WL: 2 }, "HPa", 1);
+  assert.deepEqual(m, { WL: 2, HPa: 1 });
+  assert.equal(listRate(m, "HPa"), 1);
+  for (const id of ["HPb", "", undefined, "constructor", "toString"]) assert.equal(listRate(m, id), 0);
+  assert.equal(listRate(undefined, "HPa"), 0);
+  for (const x of ["x", -1, 0, 99, null]) assert.equal(listRate({ a: x }, "a"), 0);
+  assert.deepEqual(withListRate(m, "HPa", 0), { WL: 2 });
+  for (const id of ["QUEUE", "CH:UCx:videos:newest", "RDabc", ""]) assert.equal(keepsRate(id), false);
+  for (const id of ["WL", "LL", "HPa", "PLabc"]) assert.equal(keepsRate(id), true);
+  // picked at 1.5x outside the playlist, then played from it: the playlist's; picked in it and loaded again: the pick
+  assert.equal(startRate("A", 1, { id: "A", r: 1.5 }, "HPa"), 1);
+  assert.equal(startRate("A", 1, { id: "A", r: 1.25, l: "HPa" }, "HPa"), 1.25);
+  assert.equal(startRate("A", 1.5, { id: "A", r: 1.25, l: "HPa" }), 1.5);
+  assert.deepEqual(readPick('{"id":"A","r":1.25,"l":"HPa"}'), { id: "A", r: 1.25, l: "HPa" });
+}

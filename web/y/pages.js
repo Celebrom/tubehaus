@@ -2,7 +2,7 @@
 import { $, $$, el, esc, icon, api, androidApp, APP_FILE, lib, settings, local, toast, incognito, fmtTime, fmtViews, ago, thumb, normVideo, pickThumb, localUrl, safeHtml, linkify, dropCache, PUBLIC, INSTANCE_PUBLIC, GUEST, signOut, localLibrary, IPHONE, IPAD, siteName, KEEP, kept, modeReady, SERVER_SETTINGS, SERVER_VERSION, STREAM_SERVERS, releaseUrl } from "./util.js";
 import { state, card, metaLine, chAvatar, channelCard, playlistCard, norm, remember, known, fillProgress, clearWatchedCache, infinite, avatar, subBtn, isSub, navigate, popup, mi, videoMenu, dialog, loadLib, setList, pageCleanup, renderGuideSubs, blockChannel, hideVideos, hideImported, hiddenSettled, confirmDialog, refresh } from "./core.js";
 import { SB_CATS } from "./player.js";
-import { SPEEDS } from "./speed.js";
+import { SPEEDS, listRate, keepsRate, withListRate } from "./speed.js";
 import { $t, LANG, LANGS, LOCALE, REGION, fmtShort, langLabel } from "./i18n.js";
 import { bgFallback } from "./avatars.js";
 import { LOCAL_SORTS, viewLimit, refineSearch, searchSourceSort } from "./search-filters.js";
@@ -652,6 +652,7 @@ export async function playlist(page, m, alive, restoring) {
       ${p.desc ? `<div class="pl-desc">${esc(p.desc)}</div>` : ""}
       <div class="pl-btns">
         ${first ? `<a class="pill white" href="/watch?v=${first.id}${ctxParam(first, 0)}" data-nav>${$t("{0} 모두 재생", icon("play"))}</a><button class="pill ghost shuf">${$t("{0} 셔플", icon("shuffle"))}</button>` : ""}
+        ${keepsRate(id) ? `<button class="pill ghost plspd" title="${esc($t("Playback speed of this playlist"))}"></button>` : ""}
         ${p.mine && /^HP/.test(id) ? `<button class="pill ghost ren">${icon("notes")}</button><button class="pill ghost del">${icon("trash")}</button>` : ""}
         ${p.share ? (p.share.owner === p.share.me ? `<button class="pill ghost people">${icon("account")}${$t("함께 쓰기")}</button>` : `<button class="pill ghost leave">${$t("나가기")}</button>`) : ""}
       </div></div></aside>
@@ -736,10 +737,25 @@ export async function playlist(page, m, alive, restoring) {
     }, 15000);
     pageCleanup.push(() => clearInterval(t));
   }
+  const spd = $(".plspd", page);
+  if (spd) {
+    const draw = () => { const r = listRate(settings.plSpeed, id); spd.innerHTML = icon("speed") + esc(r ? r + "x" : $t("Default speed")); };
+    draw();
+    const changed = (e) => { if (e.detail === "plSpeed") draw(); };
+    addEventListener("settings", changed);
+    pageCleanup.push(() => removeEventListener("settings", changed));
+    spd.onclick = (e) => {
+      e.stopPropagation();
+      const now = listRate(settings.plSpeed, id);
+      popup(spd, [0, ...SPEEDS.filter((s) => s >= 0.5)].map((s) => `<div class="mi" data-a="${s}" ${s === now ? 'aria-current="true"' : ""}><span style="display:flex${s === now ? "" : ";visibility:hidden"}">${icon("check")}</span><span>${esc(s ? s + "x" : $t("Use individual default video speed"))}</span></div>`).join(""),
+        (a) => setListRate(id, +a), { align: "left" });
+    };
+  }
   $(".del", page)?.addEventListener("click", async () => {
     if (!(await confirmDialog($t("\"{0}\" 재생목록을 삭제할까요?", p.title), $t("삭제")))) return;
     await lib("pl/del", { method: "POST", body: { id } });
     delete state.lib.playlists[id];
+    if (listRate(settings.plSpeed, id)) setListRate(id, 0);
     toast($t("재생목록을 삭제했어요"));
     navigate("/feed/playlists", { replace: true });
   });
@@ -750,6 +766,16 @@ export async function playlist(page, m, alive, restoring) {
     state.lib.playlists[id] = r.playlist;
     $(".pl-hero h1", page).textContent = t.trim();
   });
+}
+
+// Celevision: the speed a playlist's videos start at, kept with the account. The account's own list is read first: the app
+// or another tab may have changed another playlist's since this page opened (unless this browser has one still to send)
+async function setListRate(id, r) {
+  let now = settings.plSpeed;
+  if (!local.get("settingsDirty", []).includes("plSpeed")) {
+    try { const a = await api("/api/p/yt/settings", { quiet: true }); if (a?.settings && local.get("settingsFor", "") === "u:" + (a.user || "")) now = a.settings.plSpeed || now; } catch { }
+  }
+  settings.plSpeed = withListRate(now, id, r);
 }
 
 // who a playlist is shared with (#668): its owner adds accounts of this server and takes them out

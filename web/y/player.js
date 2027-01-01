@@ -14,7 +14,7 @@ import { $t, LANG, LANGS, LOCALE } from "./i18n.js";
 import { sound } from "./sound.js";
 import { sha256Prefix } from "./sha256.js";
 import { installDashCapabilities } from "./dash-capabilities.js";
-import { SPEEDS, startRate, isPick, readPick } from "./speed.js";
+import { SPEEDS, startRate, isPick, readPick, listRate } from "./speed.js";
 import { fitBufferRange } from "./buffer.js";
 
 const isTouch = matchMedia("(pointer: coarse)").matches;
@@ -383,7 +383,10 @@ export class Player {
     // (storage that can't be read, blocked or turned off, just has no pick)
     let pick = null;
     try { pick = readPick(sessionStorage.getItem("yt.speed")); } catch { }
-    this.rate = startRate(info.videoId, settings.speed, pick);
+    // Celevision: a playlist with a speed of its own starts its videos at that one
+    const list = this.on.list?.() || "", own = listRate(settings.plSpeed, list);
+    this.rateList = own ? list : "";
+    this.rate = startRate(info.videoId, own || settings.speed, pick, this.rateList);
     this.rateLoading = false;
     this.video.defaultPlaybackRate = this.video.playbackRate = this.rate;
     this.startAudio();
@@ -1101,8 +1104,8 @@ export class Player {
       if (!this.info || !isPick(v.playbackRate, this.rate, { loading: this.rateLoading, held: this.root.classList.contains("held2x") })) return;
       this.rate = v.playbackRate;
       // for this video only; with "remember playback speed" it becomes the default speed too
-      try { sessionStorage.setItem("yt.speed", JSON.stringify({ id: this.info.videoId, r: this.rate })); } catch { }
-      if (settings.rememberSpeed) settings.speed = this.rate;
+      try { sessionStorage.setItem("yt.speed", JSON.stringify({ id: this.info.videoId, r: this.rate, l: this.rateList || undefined })); } catch { }
+      if (settings.rememberSpeed && !this.rateList) settings.speed = this.rate;
     });
     v.addEventListener("ended", () => {
       if (v.loop) return;

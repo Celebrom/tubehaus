@@ -154,6 +154,7 @@ function prevItem() {
   if (W.pl && W.plIndex > 0 && !W.plWait) { const i = W.plIndex - 1; return `/watch?v=${W.pl.videos[i].id}&list=${encodeURIComponent(W.pl.id)}&index=${i + 1}`; }
   return null;
 }
+player.on.list = () => W.pl?.id;   // the playlist being played: it can have a speed of its own
 player.on.next = () => { const n = nextItem(); if (n) goWatch(n.href); };
 player.on.prev = () => {
   if (player.video.currentTime > 3) return player.seek(0);
