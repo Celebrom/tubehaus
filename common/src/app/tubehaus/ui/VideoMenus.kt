@@ -69,7 +69,7 @@ fun aiSlopSet(app: AppState): Set<String> {
     val block = aiBlock()
     if (!on || app.current == Screen.Subs || block.isEmpty()) return emptySet()
     val subs = app.store.lib.state.collectAsState().value.subs
-    return if (subs.keys.none { it in block }) block else block - subs.keys
+    return SlopLessSubs.of(block, subs)
 }
 
 @Composable

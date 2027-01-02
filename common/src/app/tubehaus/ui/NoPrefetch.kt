@@ -46,14 +46,14 @@ object NoGridPrefetch : LazyGridPrefetchStrategy {
 
 @Composable
 fun rememberLazyListState(initialFirstVisibleItemIndex: Int = 0, initialFirstVisibleItemScrollOffset: Int = 0): LazyListState =
-    androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex, initialFirstVisibleItemScrollOffset, NoListPrefetch)
+    androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex, initialFirstVisibleItemScrollOffset, androidx.compose.runtime.remember { Prefetch.list() })
 
 @Composable
 fun rememberLazyGridState(initialFirstVisibleItemIndex: Int = 0, initialFirstVisibleItemScrollOffset: Int = 0): LazyGridState =
-    androidx.compose.foundation.lazy.grid.rememberLazyGridState(initialFirstVisibleItemIndex, initialFirstVisibleItemScrollOffset, NoGridPrefetch)
+    androidx.compose.foundation.lazy.grid.rememberLazyGridState(initialFirstVisibleItemIndex, initialFirstVisibleItemScrollOffset, androidx.compose.runtime.remember { Prefetch.grid() })
 
-fun listState(index: Int = 0, offset: Int = 0) = LazyListState(index, offset, NoListPrefetch)
-fun gridState(index: Int = 0, offset: Int = 0) = LazyGridState(index, offset, NoGridPrefetch)
+fun listState(index: Int = 0, offset: Int = 0) = LazyListState(index, offset, Prefetch.list())
+fun gridState(index: Int = 0, offset: Int = 0) = LazyGridState(index, offset, Prefetch.grid())
 
 @Composable
 fun LazyColumn(

@@ -53,6 +53,7 @@ class TubeApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        app.tubehaus.ui.Prefetch.on = true
         platform = AndroidPlatform(this)
         NihongoChip.install(this)   // TubeHaus+ 日本語 mode: its button on a video page (NihongoChip.kt)
         // an error that ends the app: written down first, and offered to copy the next time it opens (CrashDialog)
